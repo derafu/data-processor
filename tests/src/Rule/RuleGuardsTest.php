@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor\Rule;
 
-use Carbon\Carbon;
+use DateTimeImmutable;
 use Derafu\DataProcessor\Contract\SanitizerRuleInterface;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\CastingException;
@@ -78,6 +78,7 @@ use Derafu\DataProcessor\Rule\Validator\String\MinLengthRule;
 use Derafu\DataProcessor\Rule\Validator\String\NotRegexRule;
 use Derafu\DataProcessor\Rule\Validator\String\RegexRule;
 use Derafu\DataProcessor\Rule\Validator\String\StartsWithRule;
+use Derafu\Date\Service\FixedClock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -548,7 +549,7 @@ final class RuleGuardsTest extends TestCase
         foreach (['2024-05-01', '2024-05-01T10:30', '2024-05-01T10:30:15', '2024-05-01 10:30:15', '2024-05-01T10:30:15.123Z', '2024-05-01T10:30:15+03:00', '2024-05-01T10:30-0300', '2024-02-29'] as $value) {
             $rule->validate($value, ['2000-01-01']);
         }
-        $rule->validate(Carbon::parse('2024-05-01'), ['2000-01-01']);
+        $rule->validate(new DateTimeImmutable('2024-05-01'), ['2000-01-01']);
 
         foreach (['tomorrow', 'next monday', 'now', '+1 day', 'last day of month', '01/02/2024', '10 September 2000', '2024-5-1', '2024-05-01T', '2024-02-30', '2023-02-29', '2024-13-01', '2024-05-01T24:00', '2024-05-01T10:60', '2024-05-01T10:30:60', '2024-05-01T10:00+99:99', '', 20240501, null, true, [], new stdClass()] as $value) {
             try {
@@ -563,15 +564,22 @@ final class RuleGuardsTest extends TestCase
     #[Test]
     public function shouldCompareWithTheCurrentMomentWhenTheDateIsNow(): void
     {
-        Carbon::setTestNow('2024-06-15 12:00:00');
+        $clock = new FixedClock('2024-06-15 12:00:00');
 
+        (new AfterOrEqualRule($clock))->validate('2024-06-15 12:00:00', ['now']);
+        (new BeforeOrEqualRule($clock))->validate('2024-06-15 12:00:00', ['now']);
+        (new DateEqualsRule($clock))->validate('2024-06-15 12:00:00', ['now']);
+        $this->addToAssertionCount(3);
+    }
+
+    #[Test]
+    public function shouldRejectARangeThatEndsBeforeItStarts(): void
+    {
         try {
-            (new AfterOrEqualRule())->validate('2024-06-15 12:00:00', ['now']);
-            (new BeforeOrEqualRule())->validate('2024-06-15 12:00:00', ['now']);
-            (new DateEqualsRule())->validate('2024-06-15 12:00:00', ['now']);
-            $this->addToAssertionCount(3);
-        } finally {
-            Carbon::setTestNow();
+            (new BetweenRule())->validate('2024-02-15', ['2024-02-29', '2024-02-01']);
+            $this->fail('A range that ends before it starts must be rejected.');
+        } catch (ValidationException $e) {
+            $this->assertSame('From date must not be after to date.', $e->getMessage());
         }
     }
 

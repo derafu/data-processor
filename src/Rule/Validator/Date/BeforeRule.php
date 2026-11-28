@@ -27,10 +27,10 @@ final class BeforeRule extends AbstractDateRule implements RawParameterInterface
         $comparison = $this->parseComparison($parameters[0]);
         $date = $this->parseDate($value);
 
-        if (!$date->isBefore($comparison)) {
+        if ($date >= $comparison) {
             throw new ValidationException([
                 'Must be before {date}.',
-                'date' => $comparison->toDateTimeString(),
+                'date' => $comparison->format('Y-m-d H:i:s'),
             ]);
         }
     }

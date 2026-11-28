@@ -12,12 +12,12 @@ declare(strict_types=1);
 
 namespace Derafu\DataProcessor\Rule\Caster;
 
-use Carbon\Carbon;
-use Carbon\Exceptions\InvalidFormatException;
 use DateTimeInterface;
 use Derafu\DataProcessor\Contract\CasterRuleInterface;
 use Derafu\DataProcessor\Exception\CastingException;
 use Derafu\DataProcessor\Trait\Rule\AbsoluteDateTrait;
+use Derafu\Date\Exception\InvalidDateException;
+use Derafu\Date\Support\DateParser;
 
 final class TimestampRule implements CasterRuleInterface
 {
@@ -44,8 +44,8 @@ final class TimestampRule implements CasterRuleInterface
         }
 
         try {
-            return Carbon::parse($value)->getTimestamp();
-        } catch (InvalidFormatException $e) {
+            return DateParser::ensure($value)->getTimestamp();
+        } catch (InvalidDateException $e) {
             throw new CastingException([
                 'Invalid timestamp format: {reason}',
                 'reason' => $e->getMessage(),

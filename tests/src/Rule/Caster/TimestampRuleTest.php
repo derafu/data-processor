@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor\Rule\Caster;
 
-use Carbon\Carbon;
+use DateTime;
 use DateTimeImmutable;
 use Derafu\DataProcessor\Exception\CastingException;
 use Derafu\DataProcessor\Rule\Caster\TimestampRule;
@@ -28,12 +28,6 @@ final class TimestampRuleTest extends TestCase
     protected function setUp(): void
     {
         $this->rule = new TimestampRule();
-        Carbon::setTestNow(Carbon::create(2024, 1, 1, 12, 0, 0));
-    }
-
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
     }
 
     #[DataProvider('timestampCastDataProvider')]
@@ -80,14 +74,14 @@ final class TimestampRuleTest extends TestCase
      */
     public static function timestampCastDataProvider(): array
     {
-        $timestamp = Carbon::parse('2024-01-15 15:30:00')->timestamp;
+        $timestamp = (new DateTimeImmutable('2024-01-15 15:30:00'))->getTimestamp();
 
         return [
             'numeric_timestamp' => [$timestamp, $timestamp],
             'string_timestamp' => [(string)$timestamp, $timestamp],
             'datetime_string' => ['2024-01-15 15:30:00', $timestamp],
-            'date_string' => ['2024-01-15', Carbon::parse('2024-01-15 00:00:00')->timestamp],
-            'carbon_instance' => [Carbon::create(2024, 1, 15, 15, 30, 0), $timestamp],
+            'date_string' => ['2024-01-15', (new DateTimeImmutable('2024-01-15 00:00:00'))->getTimestamp()],
+            'datetime' => [new DateTime('2024-01-15 15:30:00'), $timestamp],
             'datetime_immutable' => [new DateTimeImmutable('2024-01-15 15:30:00'), $timestamp],
             'iso8601_with_offset' => ['2024-01-15T15:30:00+00:00', 1705332600],
         ];

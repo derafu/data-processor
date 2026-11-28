@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor\Rule\Caster;
 
-use Carbon\Carbon;
+use DateTime;
 use DateTimeImmutable;
 use Derafu\DataProcessor\Exception\CastingException;
 use Derafu\DataProcessor\Rule\Caster\DateRule;
@@ -28,21 +28,15 @@ final class DateRuleTest extends TestCase
     protected function setUp(): void
     {
         $this->rule = new DateRule();
-        Carbon::setTestNow(Carbon::create(2024, 1, 1, 12, 0, 0));
-    }
-
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
     }
 
     #[DataProvider('dateCastDataProvider')]
     public function testDateCast(mixed $input, string $expectedDate): void
     {
         $result = $this->rule->cast($input);
-        $this->assertInstanceOf(Carbon::class, $result);
-        $this->assertTrue($result->isStartOfDay());
-        $this->assertSame($expectedDate, $result->toDateString());
+        $this->assertInstanceOf(DateTimeImmutable::class, $result);
+        $this->assertSame('00:00:00.000000', $result->format('H:i:s.u'));
+        $this->assertSame($expectedDate, $result->format('Y-m-d'));
     }
 
     #[DataProvider('invalidDateCastDataProvider')]
@@ -96,7 +90,7 @@ final class DateRuleTest extends TestCase
         return [
             'date_string' => ['2024-01-15', '2024-01-15'],
             'datetime_string' => ['2024-01-15 15:30:00', '2024-01-15'],
-            'carbon_instance' => [Carbon::create(2024, 1, 15, 15, 30, 0), '2024-01-15'],
+            'datetime' => [new DateTime('2024-01-15 15:30:00'), '2024-01-15'],
             'datetime_immutable' => [new DateTimeImmutable('2024-01-15 15:30:00'), '2024-01-15'],
             'iso8601_with_offset' => ['2024-01-15T23:30:00-03:00', '2024-01-15'],
         ];

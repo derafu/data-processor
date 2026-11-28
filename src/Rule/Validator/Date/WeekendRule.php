@@ -20,7 +20,7 @@ final class WeekendRule extends AbstractDateRule
     public function validate(mixed $value, array $parameters = []): void
     {
         $date = $this->parseDate($value);
-        if (!$date->isWeekend()) {
+        if (!$this->isWeekend($date)) {
             throw new ValidationException('Must be a weekend day.');
         }
     }

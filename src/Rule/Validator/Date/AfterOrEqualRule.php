@@ -27,10 +27,10 @@ final class AfterOrEqualRule extends AbstractDateRule implements RawParameterInt
         $comparison = $this->parseComparison($parameters[0]);
         $date = $this->parseDate($value);
 
-        if ($date->isBefore($comparison)) {
+        if ($date < $comparison) {
             throw new ValidationException([
                 'Must be after or equal to {date}.',
-                'date' => $comparison->toDateTimeString(),
+                'date' => $comparison->format('Y-m-d H:i:s'),
             ]);
         }
     }

@@ -27,10 +27,10 @@ final class DateEqualsRule extends AbstractDateRule implements RawParameterInter
         $comparison = $this->parseComparison($parameters[0]);
         $date = $this->parseDate($value);
 
-        if (!$date->equalTo($comparison)) {
+        if ($date != $comparison) {
             throw new ValidationException([
                 'Must be equal to {date}.',
-                'date' => $comparison->toDateTimeString(),
+                'date' => $comparison->format('Y-m-d H:i:s'),
             ]);
         }
     }

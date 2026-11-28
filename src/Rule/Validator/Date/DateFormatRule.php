@@ -12,11 +12,11 @@ declare(strict_types=1);
 
 namespace Derafu\DataProcessor\Rule\Validator\Date;
 
-use Carbon\Carbon;
-use Carbon\Exceptions\InvalidFormatException;
 use Derafu\DataProcessor\Contract\RawParameterInterface;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
+use Derafu\Date\Exception\InvalidDateException;
+use Derafu\Date\Support\DateParser;
 
 final class DateFormatRule implements ValidatorRuleInterface, RawParameterInterface
 {
@@ -33,16 +33,16 @@ final class DateFormatRule implements ValidatorRuleInterface, RawParameterInterf
         $format = $parameters[0];
 
         try {
-            $date = Carbon::createFromFormat($format, $value);
-            if (!$date instanceof Carbon || $date->format($format) !== $value) {
-                throw new ValidationException([
-                    'Must match format {format}.',
-                    'format' => $format,
-                ]);
-            }
-            return ;
-        } catch (InvalidFormatException $e) {
-            throw new ValidationException('Invalid date format specified.');
+            $date = DateParser::parseStrict($value, $format);
+        } catch (InvalidDateException $e) {
+            $date = null;
+        }
+
+        if ($date === null || $date->format($format) !== $value) {
+            throw new ValidationException([
+                'Must match format {format}.',
+                'format' => $format,
+            ]);
         }
     }
 }

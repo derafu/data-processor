@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor;
 
-use Carbon\Carbon;
+use DateTimeImmutable;
 use Derafu\DataProcessor\Contract\ProcessorInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Processor;
@@ -105,9 +105,9 @@ final class ProcessorTest extends TestCase
             'cast' => $rule,
         ]);
 
-        if ($expected instanceof Carbon) {
-            $this->assertInstanceOf(Carbon::class, $result);
-            $this->assertTrue($expected->eq($result));
+        if ($expected instanceof DateTimeImmutable) {
+            $this->assertInstanceOf(DateTimeImmutable::class, $result);
+            $this->assertTrue($expected == $result);
         } else {
             $this->assertSame($expected, $result);
         }
@@ -147,17 +147,17 @@ final class ProcessorTest extends TestCase
             'to_date' => [
                 '2024-02-15',
                 'date',
-                Carbon::parse('2024-02-15')->startOfDay(),
+                new DateTimeImmutable('2024-02-15'),
             ],
             'to_datetime' => [
                 '2024-02-15 14:30:00',
                 'datetime',
-                Carbon::parse('2024-02-15 14:30:00'),
+                new DateTimeImmutable('2024-02-15 14:30:00'),
             ],
             'to_timestamp' => [
                 '2024-02-15 14:30:00',
                 'timestamp',
-                Carbon::parse('2024-02-15 14:30:00')->timestamp,
+                (new DateTimeImmutable('2024-02-15 14:30:00'))->getTimestamp(),
             ],
         ];
     }

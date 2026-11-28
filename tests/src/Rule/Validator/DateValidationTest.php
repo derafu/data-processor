@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor\Rule\Validator;
 
-use Carbon\Carbon;
 use Derafu\DataProcessor\Contract\ProcessorInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Processor;
@@ -54,21 +53,11 @@ final class DateValidationTest extends TestCase
 {
     private ProcessorInterface $processor;
 
-    private ?Carbon $now = null;
-
     protected function setUp(): void
     {
         $registry = new RuleRegistry();
         (new DefaultRuleRegistrar())->register($registry);
         $this->processor = new Processor(new RuleResolver($registry), new RuleParser());
-        // Fix a "current" date for the tests.
-        $this->now = Carbon::create(2024, 2, 15, 12, 0, 0);
-        Carbon::setTestNow($this->now);
-    }
-
-    protected function tearDown(): void
-    {
-        Carbon::setTestNow();
     }
 
     /**
@@ -103,6 +92,16 @@ final class DateValidationTest extends TestCase
             ],
             'invalid_date_ymd' => [
                 '15-02-2024',
+                ['date_format:Y-m-d'],
+                false,
+            ],
+            'invalid_date_ymd_without_leading_zeros' => [
+                '2024-2-5',
+                ['date_format:Y-m-d'],
+                false,
+            ],
+            'invalid_date_ymd_that_does_not_exist' => [
+                '2024-02-31',
                 ['date_format:Y-m-d'],
                 false,
             ],
@@ -179,6 +178,11 @@ final class DateValidationTest extends TestCase
                 ['after:2024-02-15'],
                 false,
             ],
+            'invalid_after_same_date' => [
+                '2024-02-15',
+                ['after:2024-02-15'],
+                false,
+            ],
             'valid_after_or_equal' => [
                 '2024-02-15',
                 ['after_or_equal:2024-02-15'],
@@ -199,6 +203,11 @@ final class DateValidationTest extends TestCase
                 ['before:2024-02-15'],
                 false,
             ],
+            'invalid_before_same_date' => [
+                '2024-02-15',
+                ['before:2024-02-15'],
+                false,
+            ],
             'valid_before_or_equal' => [
                 '2024-02-15',
                 ['before_or_equal:2024-02-15'],
@@ -216,6 +225,11 @@ final class DateValidationTest extends TestCase
             ],
             'invalid_equals' => [
                 '2024-02-16',
+                ['date_equals:2024-02-15'],
+                false,
+            ],
+            'invalid_equals_earlier_date' => [
+                '2024-02-14',
                 ['date_equals:2024-02-15'],
                 false,
             ],
@@ -248,22 +262,22 @@ final class DateValidationTest extends TestCase
     {
         return [
             'valid_after_now' => [
-                '2024-02-16',
+                '2099-01-01',
                 ['after:now'],
                 true,
             ],
             'invalid_after_now' => [
-                '2024-02-14',
+                '2000-01-01',
                 ['after:now'],
                 false,
             ],
             'valid_before_now' => [
-                '2024-02-14',
+                '2000-01-01',
                 ['before:now'],
                 true,
             ],
             'invalid_before_now' => [
-                '2024-02-16',
+                '2099-01-01',
                 ['before:now'],
                 false,
             ],
@@ -325,8 +339,18 @@ final class DateValidationTest extends TestCase
                 ['weekday'],
                 false,
             ],
+            'invalid_weekday_sunday' => [
+                '2024-02-18', // Sunday.
+                ['weekday'],
+                false,
+            ],
             'valid_weekend' => [
                 '2024-02-17', // Saturday.
+                ['weekend'],
+                true,
+            ],
+            'valid_weekend_sunday' => [
+                '2024-02-18', // Sunday.
                 ['weekend'],
                 true,
             ],

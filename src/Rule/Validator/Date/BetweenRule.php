@@ -25,13 +25,19 @@ final class BetweenRule extends AbstractDateRule
 
         $from = $this->parseComparison($parameters[0]);
         $to = $this->parseComparison($parameters[1]);
+
+        if ($from > $to) {
+            throw new ValidationException('From date must not be after to date.');
+        }
+
         $date = $this->parseDate($value);
 
-        if (!$date->between($from, $to, true)) { // true to make it inclusive.
+        // The range is inclusive.
+        if ($date < $from || $date > $to) {
             throw new ValidationException([
                 'Date must be between {from} and {to}.',
-                'from' => $from->toDateString(),
-                'to' => $to->toDateString(),
+                'from' => $from->format('Y-m-d'),
+                'to' => $to->format('Y-m-d'),
             ]);
         }
     }

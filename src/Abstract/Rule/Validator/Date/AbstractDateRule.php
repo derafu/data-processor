@@ -12,12 +12,16 @@ declare(strict_types=1);
 
 namespace Derafu\DataProcessor\Abstract\Rule\Validator\Date;
 
-use Carbon\Carbon;
-use Carbon\Exceptions\InvalidFormatException;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Trait\Rule\AbsoluteDateTrait;
+use Derafu\Date\Enum\Weekday;
+use Derafu\Date\Exception\InvalidDateException;
+use Derafu\Date\Service\SystemClock;
+use Derafu\Date\Support\DateParser;
+use Psr\Clock\ClockInterface;
 
 /**
  * Base of the validators of dates.
@@ -25,6 +29,20 @@ use Derafu\DataProcessor\Trait\Rule\AbsoluteDateTrait;
 abstract class AbstractDateRule implements ValidatorRuleInterface
 {
     use AbsoluteDateTrait;
+
+    /**
+     * Clock that gives the current moment to the parameter `now`.
+     */
+    private readonly ClockInterface $clock;
+
+    /**
+     * @param ClockInterface|null $clock Clock that gives the moment of `now`.
+     * The clock of the system if it is not given.
+     */
+    public function __construct(?ClockInterface $clock = null)
+    {
+        $this->clock = $clock ?? new SystemClock();
+    }
 
     /**
      * Reads the value to validate as a date.
@@ -37,13 +55,13 @@ abstract class AbstractDateRule implements ValidatorRuleInterface
      * that is a date is valid.
      *
      * @param mixed $value The value to read.
-     * @return Carbon The date.
+     * @return DateTimeImmutable The date.
      * @throws ValidationException If the value is not a date.
      */
-    protected function parseDate(mixed $value): Carbon
+    protected function parseDate(mixed $value): DateTimeImmutable
     {
         if ($value instanceof DateTimeInterface) {
-            return Carbon::instance($value);
+            return DateTimeImmutable::createFromInterface($value);
         }
 
         if (!is_string($value) || !$this->isAbsoluteDate($value)) {
@@ -51,8 +69,8 @@ abstract class AbstractDateRule implements ValidatorRuleInterface
         }
 
         try {
-            return Carbon::parse($value);
-        } catch (InvalidFormatException $e) {
+            return DateParser::parse($value);
+        } catch (InvalidDateException $e) {
             throw new ValidationException('Invalid date format.');
         }
     }
@@ -60,21 +78,31 @@ abstract class AbstractDateRule implements ValidatorRuleInterface
     /**
      * Parses the date that a rule compares with, given as its parameter.
      *
-     * It can be relative, as `now` or `tomorrow`.
+     * It can be relative, as `now` or `tomorrow`. Only `now` is read from the
+     * clock of the rule, the other relative texts are read from the system
+     * time.
      *
      * @param string $parameter The parameter, as it was written.
-     * @return Carbon
+     * @return DateTimeImmutable
      * @throws ValidationException If the parameter is not a date.
      */
-    protected function parseComparison(string $parameter): Carbon
+    protected function parseComparison(string $parameter): DateTimeImmutable
     {
         try {
-            return $parameter === 'now' ? Carbon::now() : Carbon::parse($parameter);
-        } catch (InvalidFormatException $e) {
+            return $parameter === 'now' ? $this->clock->now() : DateParser::parse($parameter);
+        } catch (InvalidDateException $e) {
             throw new ValidationException([
                 'Invalid parameter: {parameter}',
                 'parameter' => $parameter,
             ]);
         }
+    }
+
+    /**
+     * Tells if a date is a Saturday or a Sunday.
+     */
+    protected function isWeekend(DateTimeImmutable $date): bool
+    {
+        return in_array(Weekday::fromDate($date), [Weekday::SATURDAY, Weekday::SUNDAY], true);
     }
 }
