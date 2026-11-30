@@ -16,13 +16,26 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Derafu\DataProcessor\Contract\CasterRuleInterface;
 use Derafu\DataProcessor\Exception\CastingException;
-use Derafu\DataProcessor\Trait\Rule\AbsoluteDateTrait;
+use Derafu\Date\Contract\DateParserInterface;
 use Derafu\Date\Exception\InvalidDateException;
-use Derafu\Date\Support\DateParser;
+use Derafu\Date\Exception\SkippedDateException;
+use Derafu\Date\Service\DateParser;
 
 final class DateRule implements CasterRuleInterface
 {
-    use AbsoluteDateTrait;
+    /**
+     * Reads the dates.
+     */
+    private readonly DateParserInterface $parser;
+
+    /**
+     * @param DateParserInterface|null $parser Reads the dates, in its time zone.
+     * The one of the default zone of PHP if it is not given.
+     */
+    public function __construct(?DateParserInterface $parser = null)
+    {
+        $this->parser = $parser ?? new DateParser();
+    }
 
     public function cast(mixed $value, array $parameters = []): DateTimeImmutable
     {
@@ -39,17 +52,19 @@ final class DateRule implements CasterRuleInterface
             ]);
         }
 
-        if (is_string($value) && !$this->isAbsoluteDate($value)) {
-            throw new CastingException('Invalid date format: not an absolute ISO 8601 date.');
-        }
-
         try {
-            return DateParser::ensure($value)->setTime(0, 0);
-        } catch (InvalidDateException $e) {
+            $date = is_string($value)
+                ? $this->parser->parseIso8601($value)
+                : $this->parser->ensure($value);
+
+            return $date->setTime(0, 0);
+        } catch (SkippedDateException $e) {
             throw new CastingException([
                 'Invalid date format: {reason}',
                 'reason' => $e->getMessage(),
             ]);
+        } catch (InvalidDateException) {
+            throw new CastingException('Invalid date format: not an absolute ISO 8601 date.');
         }
     }
 }

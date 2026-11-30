@@ -12,13 +12,19 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor;
 
+use Derafu\DataProcessor\Abstract\Rule\Validator\Date\AbstractDateRule;
 use Derafu\DataProcessor\Exception\ProcessorException;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Processor;
 use Derafu\DataProcessor\Registrar\DefaultRuleRegistrar;
+use Derafu\DataProcessor\Rule\Caster\DateRule;
+use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
 use Derafu\DataProcessor\Rule\Caster\StringRule;
+use Derafu\DataProcessor\Rule\Caster\TimestampRule;
 use Derafu\DataProcessor\Rule\Sanitizer\TrimRule;
 use Derafu\DataProcessor\Rule\Transformer\String\LowercaseRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\String\MinLengthRule;
 use Derafu\DataProcessor\RuleParser;
 use Derafu\DataProcessor\RuleRegistry;
@@ -46,6 +52,12 @@ use stdClass;
 #[UsesClass(TrimRule::class)]
 #[UsesClass(LowercaseRule::class)]
 #[UsesClass(MinLengthRule::class)]
+#[UsesClass(AbstractDateRule::class)]
+#[UsesClass(DateRule::class)]
+#[UsesClass(DateTimeRule::class)]
+#[UsesClass(TimestampRule::class)]
+#[UsesClass(DateFormatRule::class)]
+#[UsesClass(DatetimeLocalRule::class)]
 final class RuleSetTest extends TestCase
 {
     #[Test]

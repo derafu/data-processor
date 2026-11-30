@@ -30,8 +30,7 @@
         "derafu/file": "dev-main",
         "derafu/translation": "dev-main",
         "derafu/value": "dev-main",
-        "derafu/date": "dev-main",
-        "psr/clock": "^1.0"
+        "derafu/date": "dev-main"
     },
     "require-dev": {
         "ext-xdebug": "*",

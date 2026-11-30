@@ -14,13 +14,14 @@ namespace Derafu\DataProcessor\Rule\Validator\Date;
 
 use Derafu\DataProcessor\Abstract\Rule\Validator\Date\AbstractDateRule;
 use Derafu\DataProcessor\Exception\ValidationException;
+use Derafu\Date\Enum\Weekday;
 
 final class WeekdayRule extends AbstractDateRule
 {
     public function validate(mixed $value, array $parameters = []): void
     {
         $date = $this->parseDate($value);
-        if ($this->isWeekend($date)) {
+        if (Weekday::fromDate($date)->isWeekend()) {
             throw new ValidationException('Must be a weekday.');
         }
     }

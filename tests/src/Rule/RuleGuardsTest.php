@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Derafu\TestsDataProcessor\Rule;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Derafu\DataProcessor\Contract\SanitizerRuleInterface;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\CastingException;
@@ -78,6 +79,8 @@ use Derafu\DataProcessor\Rule\Validator\String\MinLengthRule;
 use Derafu\DataProcessor\Rule\Validator\String\NotRegexRule;
 use Derafu\DataProcessor\Rule\Validator\String\RegexRule;
 use Derafu\DataProcessor\Rule\Validator\String\StartsWithRule;
+use Derafu\Date\Service\DateContext;
+use Derafu\Date\Service\DateParser;
 use Derafu\Date\Service\FixedClock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -564,11 +567,11 @@ final class RuleGuardsTest extends TestCase
     #[Test]
     public function shouldCompareWithTheCurrentMomentWhenTheDateIsNow(): void
     {
-        $clock = new FixedClock('2024-06-15 12:00:00');
+        $parser = new DateParser(new DateContext(new DateTimeZone('UTC'), new FixedClock('2024-06-15T12:00:00+00:00')));
 
-        (new AfterOrEqualRule($clock))->validate('2024-06-15 12:00:00', ['now']);
-        (new BeforeOrEqualRule($clock))->validate('2024-06-15 12:00:00', ['now']);
-        (new DateEqualsRule($clock))->validate('2024-06-15 12:00:00', ['now']);
+        (new AfterOrEqualRule($parser))->validate('2024-06-15 12:00:00', ['now']);
+        (new BeforeOrEqualRule($parser))->validate('2024-06-15 12:00:00', ['now']);
+        (new DateEqualsRule($parser))->validate('2024-06-15 12:00:00', ['now']);
         $this->addToAssertionCount(3);
     }
 

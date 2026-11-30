@@ -14,6 +14,8 @@ namespace Derafu\DataProcessor\Rule\Validator\Date;
 
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
+use Derafu\Date\Exception\InvalidMonthException;
+use Derafu\Date\ValueObject\Month;
 
 /**
  * Validates a month as `<input type="month">` sends it: `YYYY-MM`.
@@ -31,7 +33,9 @@ final class MonthRule implements ValidatorRuleInterface
             throw new ValidationException('Value must be a string.');
         }
 
-        if (!preg_match('/^(?!0000)\d{4}-(?:0[1-9]|1[0-2])$/D', $value)) {
+        try {
+            Month::fromString($value);
+        } catch (InvalidMonthException) {
             throw new ValidationException('Invalid month format.');
         }
     }

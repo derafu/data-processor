@@ -12,10 +12,16 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor\Rule\Validator;
 
+use Derafu\DataProcessor\Abstract\Rule\Validator\Date\AbstractDateRule;
 use Derafu\DataProcessor\Contract\ProcessorInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Processor;
 use Derafu\DataProcessor\Registrar\DefaultRuleRegistrar;
+use Derafu\DataProcessor\Rule\Caster\DateRule;
+use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
+use Derafu\DataProcessor\Rule\Caster\TimestampRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\String\AlphaDashRule;
 use Derafu\DataProcessor\Rule\Validator\String\AlphaNumRule;
 use Derafu\DataProcessor\Rule\Validator\String\AlphaRule;
@@ -45,6 +51,12 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(RegexRule::class)]
 #[CoversClass(NotRegexRule::class)]
 #[UsesClass(RuleSet::class)]
+#[UsesClass(AbstractDateRule::class)]
+#[UsesClass(DateRule::class)]
+#[UsesClass(DateTimeRule::class)]
+#[UsesClass(TimestampRule::class)]
+#[UsesClass(DateFormatRule::class)]
+#[UsesClass(DatetimeLocalRule::class)]
 final class StringValidationTest extends TestCase
 {
     private ProcessorInterface $processor;

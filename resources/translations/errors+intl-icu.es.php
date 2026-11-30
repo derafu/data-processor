@@ -41,6 +41,7 @@ return [
     'Comparison date must be specified.' => 'Se debe especificar la fecha de comparación.',
     'Comparison value must be specified.' => 'Se debe especificar el valor de comparación.',
     'Date format must be specified.' => 'Se debe especificar el formato de fecha.',
+    'The date does not exist in the time zone {zone}.' => 'La fecha no existe en la zona horaria {zone}.',
     'Date must be between {from} and {to}.' => 'La fecha debe estar entre {from} y {to}.',
     'Decimal places must be between {min} and {max}.' => 'Los decimales deben estar entre {min} y {max}.',
     'Decimal places must be specified.' => 'Se deben especificar los decimales.',

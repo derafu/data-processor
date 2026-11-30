@@ -12,10 +12,16 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor\Rule\Validator\File;
 
+use Derafu\DataProcessor\Abstract\Rule\Validator\Date\AbstractDateRule;
 use Derafu\DataProcessor\Abstract\Rule\Validator\File\AbstractFileRule;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Processor;
 use Derafu\DataProcessor\Registrar\DefaultRuleRegistrar;
+use Derafu\DataProcessor\Rule\Caster\DateRule;
+use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
+use Derafu\DataProcessor\Rule\Caster\TimestampRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\File\FileRule;
 use Derafu\DataProcessor\Rule\Validator\File\ImageRule;
 use Derafu\DataProcessor\Rule\Validator\File\MimeTypeRule;
@@ -44,6 +50,12 @@ use RuntimeException;
 #[UsesClass(RuleRegistry::class)]
 #[UsesClass(RuleResolver::class)]
 #[UsesClass(RuleSet::class)]
+#[UsesClass(AbstractDateRule::class)]
+#[UsesClass(DateRule::class)]
+#[UsesClass(DateTimeRule::class)]
+#[UsesClass(TimestampRule::class)]
+#[UsesClass(DateFormatRule::class)]
+#[UsesClass(DatetimeLocalRule::class)]
 final class FileValidationTest extends TestCase
 {
     private string $tempDir;

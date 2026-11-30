@@ -25,22 +25,22 @@ use Derafu\DataProcessor\Exception\RuleNotFoundException;
 final class RuleRegistry implements RuleRegistryInterface
 {
     /**
-     * @var array<string,class-string<TransformerRuleInterface>>
+     * @var array<string,class-string<TransformerRuleInterface>|TransformerRuleInterface>
      */
     private array $transformerRules = [];
 
     /**
-     * @var array<string,class-string<SanitizerRuleInterface>>
+     * @var array<string,class-string<SanitizerRuleInterface>|SanitizerRuleInterface>
      */
     private array $sanitizerRules = [];
 
     /**
-     * @var array<string,class-string<CasterRuleInterface>>
+     * @var array<string,class-string<CasterRuleInterface>|CasterRuleInterface>
      */
     private array $casterRules = [];
 
     /**
-     * @var array<string,class-string<ValidatorRuleInterface>>
+     * @var array<string,class-string<ValidatorRuleInterface>|ValidatorRuleInterface>
      */
     private array $validatorRules = [];
 
@@ -67,7 +67,7 @@ final class RuleRegistry implements RuleRegistryInterface
     /**
      * {@inheritDoc}
      */
-    public function addTransformerRule(string $name, string $rule): static
+    public function addTransformerRule(string $name, string|TransformerRuleInterface $rule): static
     {
         $this->transformerRules[$name] = $rule;
 
@@ -77,7 +77,7 @@ final class RuleRegistry implements RuleRegistryInterface
     /**
      * {@inheritDoc}
      */
-    public function addSanitizerRule(string $name, string $rule): static
+    public function addSanitizerRule(string $name, string|SanitizerRuleInterface $rule): static
     {
         $this->sanitizerRules[$name] = $rule;
 
@@ -87,7 +87,7 @@ final class RuleRegistry implements RuleRegistryInterface
     /**
      * {@inheritDoc}
      */
-    public function addCasterRule(string $name, string $rule): static
+    public function addCasterRule(string $name, string|CasterRuleInterface $rule): static
     {
         $this->casterRules[$name] = $rule;
 
@@ -97,7 +97,7 @@ final class RuleRegistry implements RuleRegistryInterface
     /**
      * {@inheritDoc}
      */
-    public function addValidatorRule(string $name, string $rule): static
+    public function addValidatorRule(string $name, string|ValidatorRuleInterface $rule): static
     {
         $this->validatorRules[$name] = $rule;
 
@@ -117,9 +117,12 @@ final class RuleRegistry implements RuleRegistryInterface
             ]);
         }
 
-        $class = $this->transformerRules[$name];
+        $rule = $this->transformerRules[$name];
 
-        return $this->transformerInstances[$class] ??= new $class();
+        return $rule instanceof TransformerRuleInterface
+            ? $rule
+            : $this->transformerInstances[$rule] ??= new $rule()
+        ;
     }
 
     /**
@@ -135,9 +138,12 @@ final class RuleRegistry implements RuleRegistryInterface
             ]);
         }
 
-        $class = $this->sanitizerRules[$name];
+        $rule = $this->sanitizerRules[$name];
 
-        return $this->sanitizerInstances[$class] ??= new $class();
+        return $rule instanceof SanitizerRuleInterface
+            ? $rule
+            : $this->sanitizerInstances[$rule] ??= new $rule()
+        ;
     }
 
     /**
@@ -153,9 +159,12 @@ final class RuleRegistry implements RuleRegistryInterface
             ]);
         }
 
-        $class = $this->casterRules[$name];
+        $rule = $this->casterRules[$name];
 
-        return $this->casterInstances[$class] ??= new $class();
+        return $rule instanceof CasterRuleInterface
+            ? $rule
+            : $this->casterInstances[$rule] ??= new $rule()
+        ;
     }
 
     /**
@@ -171,8 +180,11 @@ final class RuleRegistry implements RuleRegistryInterface
             ]);
         }
 
-        $class = $this->validatorRules[$name];
+        $rule = $this->validatorRules[$name];
 
-        return $this->validatorInstances[$class] ??= new $class();
+        return $rule instanceof ValidatorRuleInterface
+            ? $rule
+            : $this->validatorInstances[$rule] ??= new $rule()
+        ;
     }
 }

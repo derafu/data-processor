@@ -116,6 +116,43 @@ final class ServicesTest extends TestCase
         $processor->process('ab', $rules);
     }
 
+    public function testTheDateRulesWorkInTheZoneAndWithTheClockOfTheApplication(): void
+    {
+        $container = $this->loadContainer('dates.yaml');
+        $this->compile($container);
+        $processor = $container->get(ProcessorInterface::class);
+        self::assertInstanceOf(ProcessorInterface::class, $processor);
+
+        // The zone of the application is Santiago and its clock says November 28 at 23:30 there.
+        self::assertSame(1795834800, $processor->process('2026-11-28', ['cast' => 'timestamp']));
+        self::assertSame('2026-11-28', $processor->process('2026-11-28', ['validate' => ['date_equals:today']]));
+        self::assertSame('2026-11-29', $processor->process('2026-11-29', ['validate' => ['date_equals:tomorrow']]));
+        self::assertSame('2026-11-28', $processor->process('2026-11-28', ['validate' => ['before:2026-11-29', 'weekend']]));
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('The date does not exist in the time zone America/Santiago.');
+        $processor->process('2026-09-06T00:30', ['validate' => ['after:2026-01-01']]);
+    }
+
+    public function testTheDateRulesWorkInTheDefaultZoneOfPhpWhenTheApplicationHasNoOther(): void
+    {
+        $previous = date_default_timezone_get();
+
+        try {
+            foreach (['UTC' => 1795824000, 'America/Santiago' => 1795834800, 'Asia/Tokyo' => 1795791600] as $zone => $timestamp) {
+                date_default_timezone_set($zone);
+                $container = $this->loadContainer();
+                $this->compile($container);
+                $processor = $container->get(ProcessorInterface::class);
+                self::assertInstanceOf(ProcessorInterface::class, $processor);
+
+                self::assertSame($timestamp, $processor->process('2026-11-28', ['cast' => 'timestamp']));
+            }
+        } finally {
+            date_default_timezone_set($previous);
+        }
+    }
+
     public function testTaggedRegistrarsExtendTheProcessorWithoutReplacingTheDefaults(): void
     {
         $container = $this->loadContainer('custom-registrar.yaml');

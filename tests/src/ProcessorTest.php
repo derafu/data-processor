@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Derafu\TestsDataProcessor;
 
 use DateTimeImmutable;
+use Derafu\DataProcessor\Abstract\Rule\Validator\Date\AbstractDateRule;
 use Derafu\DataProcessor\Contract\ProcessorInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Processor;
@@ -38,6 +39,8 @@ use Derafu\DataProcessor\Rule\Transformer\Json\JsonToArrayRule;
 use Derafu\DataProcessor\Rule\Transformer\String\LowercaseRule;
 use Derafu\DataProcessor\Rule\Transformer\String\UppercaseRule;
 use Derafu\DataProcessor\Rule\Validator\Array\InRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\Internet\EmailRule;
 use Derafu\DataProcessor\Rule\Validator\Numeric\GreaterThanOrEqualRule;
 use Derafu\DataProcessor\Rule\Validator\Numeric\LessThanOrEqualRule;
@@ -87,6 +90,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(MaxLengthRule::class)]
 #[CoversClass(UppercaseRule::class)]
 #[UsesClass(RuleSet::class)]
+#[UsesClass(AbstractDateRule::class)]
+#[UsesClass(DateFormatRule::class)]
+#[UsesClass(DatetimeLocalRule::class)]
 final class ProcessorTest extends TestCase
 {
     private ProcessorInterface $processor;

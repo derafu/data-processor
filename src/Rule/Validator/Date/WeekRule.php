@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace Derafu\DataProcessor\Rule\Validator\Date;
 
-use DateTimeImmutable;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
+use Derafu\Date\Support\DateNotation;
 
 /**
  * Validates a week as `<input type="week">` sends it: `YYYY-Www`.
@@ -33,18 +33,7 @@ final class WeekRule implements ValidatorRuleInterface
             throw new ValidationException('Value must be a string.');
         }
 
-        if (!preg_match('/^(?!0000)(\d{4})-W(\d{2})$/D', $value, $parts)) {
-            throw new ValidationException('Invalid week format.');
-        }
-
-        $year = (int) $parts[1];
-        $week = (int) $parts[2];
-
-        // The week 53 exists only if its Thursday is still in the same year.
-        $last = (new DateTimeImmutable())->setISODate($year, 53);
-        $weeks = (int) $last->format('o') === $year ? 53 : 52;
-
-        if ($week < 1 || $week > $weeks) {
+        if (!DateNotation::isIso8601Week($value)) {
             throw new ValidationException('Invalid week format.');
         }
     }

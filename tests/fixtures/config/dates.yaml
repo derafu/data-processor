@@ -1,0 +1,16 @@
+imports:
+    - { resource: '../../../resources/config/data-processor-services.yaml' }
+    - { resource: '../../../vendor/derafu/date/resources/config/date-services.yaml' }
+
+services:
+    # The application works in the zone of Santiago, with a clock of its own (a Symfony
+    # application has the PSR-20 clock): the date rules read the dates in that zone and
+    # `today` is the day of that clock.
+    Psr\Clock\ClockInterface:
+        class: Derafu\Date\Service\FixedClock
+        arguments: ['2026-11-28T23:30:00-03:00']
+
+    Derafu\Date\Service\DateContext:
+        autowire: true
+        arguments:
+            $zone: !service { class: DateTimeZone, arguments: ['America/Santiago'] }

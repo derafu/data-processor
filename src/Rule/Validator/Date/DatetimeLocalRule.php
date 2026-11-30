@@ -14,15 +14,35 @@ namespace Derafu\DataProcessor\Rule\Validator\Date;
 
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
+use Derafu\Date\Contract\DateParserInterface;
+use Derafu\Date\Exception\SkippedDateException;
+use Derafu\Date\Service\DateParser;
+use Derafu\Date\Support\DateNotation;
 
 /**
  * Validates a date and time as `<input type="datetime-local">` sends it:
  * `YYYY-MM-DDTHH:MM` or `YYYY-MM-DDTHH:MM:SS`.
  *
- * It has no time zone and the separator is the `T`. The date must exist.
+ * The text has no time zone and the separator is the `T`. The date must exist,
+ * and the time must exist in the time zone of the parser: a time that the zone
+ * skips when the clocks go forward is refused.
  */
 final class DatetimeLocalRule implements ValidatorRuleInterface
 {
+    /**
+     * Reads the dates.
+     */
+    private readonly DateParserInterface $parser;
+
+    /**
+     * @param DateParserInterface|null $parser Reads the dates, in its time zone.
+     * The one of the default zone of PHP if it is not given.
+     */
+    public function __construct(?DateParserInterface $parser = null)
+    {
+        $this->parser = $parser ?? new DateParser();
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -32,13 +52,17 @@ final class DatetimeLocalRule implements ValidatorRuleInterface
             throw new ValidationException('Value must be a string.');
         }
 
-        $pattern = '/^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/D';
-
-        if (
-            !preg_match($pattern, $value, $parts)
-            || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])
-        ) {
+        if (!DateNotation::isIso8601LocalDateTime($value)) {
             throw new ValidationException('Invalid datetime-local format.');
+        }
+
+        try {
+            $this->parser->parseIso8601($value);
+        } catch (SkippedDateException $e) {
+            throw new ValidationException([
+                'The date does not exist in the time zone {zone}.',
+                'zone' => $e->getZone(),
+            ]);
         }
     }
 }

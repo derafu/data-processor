@@ -19,38 +19,54 @@ interface RuleRegistryInterface
     /**
      * Registers a transformer rule.
      *
+     * The rule is given as a class, which is created without arguments the first
+     * time that it is needed, or as an instance that was created with what it
+     * needs (a rule that reads dates takes the parser that it reads them with).
+     *
      * @param string $name
-     * @param class-string<TransformerRuleInterface> $rule
+     * @param class-string<TransformerRuleInterface>|TransformerRuleInterface $rule
      * @return static
      */
-    public function addTransformerRule(string $name, string $rule): static;
+    public function addTransformerRule(string $name, string|TransformerRuleInterface $rule): static;
 
     /**
      * Registers a sanitizer rule.
      *
+     * The rule is given as a class, which is created without arguments the first
+     * time that it is needed, or as an instance that was created with what it
+     * needs (a rule that reads dates takes the parser that it reads them with).
+     *
      * @param string $name
-     * @param class-string<SanitizerRuleInterface> $rule
+     * @param class-string<SanitizerRuleInterface>|SanitizerRuleInterface $rule
      * @return static
      */
-    public function addSanitizerRule(string $name, string $rule): static;
+    public function addSanitizerRule(string $name, string|SanitizerRuleInterface $rule): static;
 
     /**
      * Registers a caster rule.
      *
+     * The rule is given as a class, which is created without arguments the first
+     * time that it is needed, or as an instance that was created with what it
+     * needs (a rule that reads dates takes the parser that it reads them with).
+     *
      * @param string $name
-     * @param class-string<CasterRuleInterface> $rule
+     * @param class-string<CasterRuleInterface>|CasterRuleInterface $rule
      * @return static
      */
-    public function addCasterRule(string $name, string $rule): static;
+    public function addCasterRule(string $name, string|CasterRuleInterface $rule): static;
 
     /**
      * Registers a validator rule.
      *
+     * The rule is given as a class, which is created without arguments the first
+     * time that it is needed, or as an instance that was created with what it
+     * needs (a rule that reads dates takes the parser that it reads them with).
+     *
      * @param string $name
-     * @param class-string<ValidatorRuleInterface> $rule
+     * @param class-string<ValidatorRuleInterface>|ValidatorRuleInterface $rule
      * @return static
      */
-    public function addValidatorRule(string $name, string $rule): static;
+    public function addValidatorRule(string $name, string|ValidatorRuleInterface $rule): static;
 
     /**
      * Gets a transformer rule by name.

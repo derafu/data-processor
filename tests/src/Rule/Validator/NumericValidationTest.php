@@ -12,10 +12,16 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor\Rule\Validator;
 
+use Derafu\DataProcessor\Abstract\Rule\Validator\Date\AbstractDateRule;
 use Derafu\DataProcessor\Contract\ProcessorInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Processor;
 use Derafu\DataProcessor\Registrar\DefaultRuleRegistrar;
+use Derafu\DataProcessor\Rule\Caster\DateRule;
+use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
+use Derafu\DataProcessor\Rule\Caster\TimestampRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\Numeric\DecimalRule;
 use Derafu\DataProcessor\Rule\Validator\Numeric\DigitsRangeRule;
 use Derafu\DataProcessor\Rule\Validator\Numeric\DigitsRule;
@@ -53,6 +59,12 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(LessThanRule::class)]
 #[CoversClass(LessThanOrEqualRule::class)]
 #[UsesClass(RuleSet::class)]
+#[UsesClass(AbstractDateRule::class)]
+#[UsesClass(DateRule::class)]
+#[UsesClass(DateTimeRule::class)]
+#[UsesClass(TimestampRule::class)]
+#[UsesClass(DateFormatRule::class)]
+#[UsesClass(DatetimeLocalRule::class)]
 final class NumericValidationTest extends TestCase
 {
     private ProcessorInterface $processor;

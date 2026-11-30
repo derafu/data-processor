@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor;
 
+use Derafu\DataProcessor\Abstract\Rule\Validator\Date\AbstractDateRule;
 use Derafu\DataProcessor\Contract\RuleParserInterface;
 use Derafu\DataProcessor\Contract\RuleRegistrarInterface;
 use Derafu\DataProcessor\Contract\RuleRegistryInterface;
@@ -20,7 +21,12 @@ use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Processor;
 use Derafu\DataProcessor\Registrar\CompositeRuleRegistrar;
 use Derafu\DataProcessor\Registrar\DefaultRuleRegistrar;
+use Derafu\DataProcessor\Rule\Caster\DateRule;
+use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
+use Derafu\DataProcessor\Rule\Caster\TimestampRule;
 use Derafu\DataProcessor\Rule\Transformer\String\UppercaseRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\String\MinLengthRule;
 use Derafu\DataProcessor\Rule\Validator\String\RequiredRule;
 use Derafu\DataProcessor\RuleParser;
@@ -45,6 +51,12 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(UppercaseRule::class)]
 #[UsesClass(RequiredRule::class)]
 #[UsesClass(RuleSet::class)]
+#[UsesClass(AbstractDateRule::class)]
+#[UsesClass(DateRule::class)]
+#[UsesClass(DateTimeRule::class)]
+#[UsesClass(TimestampRule::class)]
+#[UsesClass(DateFormatRule::class)]
+#[UsesClass(DatetimeLocalRule::class)]
 final class ProcessorConfigurationTest extends TestCase
 {
     public function testDefaultRegistrarProvidesTheDefaultRules(): void
