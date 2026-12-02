@@ -16,11 +16,14 @@ use DateTime;
 use DateTimeImmutable;
 use Derafu\DataProcessor\Exception\CastingException;
 use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
+use Derafu\DataProcessor\Support\DateInputNotation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(DateTimeRule::class)]
+#[UsesClass(DateInputNotation::class)]
 final class DateTimeRuleTest extends TestCase
 {
     private DateTimeRule $rule;

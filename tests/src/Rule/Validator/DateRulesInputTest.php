@@ -24,9 +24,11 @@ use Derafu\DataProcessor\Rule\Validator\Date\BetweenRule;
 use Derafu\DataProcessor\Rule\Validator\Date\DateEqualsRule;
 use Derafu\DataProcessor\Rule\Validator\Date\WeekdayRule;
 use Derafu\DataProcessor\Rule\Validator\Date\WeekendRule;
+use Derafu\DataProcessor\Support\DateInputNotation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
@@ -43,6 +45,7 @@ use stdClass;
 #[CoversClass(DateEqualsRule::class)]
 #[CoversClass(WeekdayRule::class)]
 #[CoversClass(WeekendRule::class)]
+#[UsesClass(DateInputNotation::class)]
 final class DateRulesInputTest extends TestCase
 {
     /**

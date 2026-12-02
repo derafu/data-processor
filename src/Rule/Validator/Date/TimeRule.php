@@ -14,7 +14,7 @@ namespace Derafu\DataProcessor\Rule\Validator\Date;
 
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
-use Derafu\Date\Support\DateNotation;
+use Derafu\Date\Service\Notation\HtmlTimeNotation;
 
 /**
  * Validates a time as `<input type="time">` sends it: `HH:MM` or `HH:MM:SS`.
@@ -32,7 +32,7 @@ final class TimeRule implements ValidatorRuleInterface
             throw new ValidationException('Value must be a string.');
         }
 
-        if (!DateNotation::isIso8601Time($value)) {
+        if (!(new HtmlTimeNotation())->isValid($value)) {
             throw new ValidationException('Invalid time format.');
         }
     }

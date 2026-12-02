@@ -14,7 +14,7 @@ namespace Derafu\DataProcessor\Rule\Validator\Date;
 
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
-use Derafu\Date\Support\DateNotation;
+use Derafu\Date\Service\Notation\HtmlWeekNotation;
 
 /**
  * Validates a week as `<input type="week">` sends it: `YYYY-Www`.
@@ -33,7 +33,7 @@ final class WeekRule implements ValidatorRuleInterface
             throw new ValidationException('Value must be a string.');
         }
 
-        if (!DateNotation::isIso8601Week($value)) {
+        if (!(new HtmlWeekNotation())->isValid($value)) {
             throw new ValidationException('Invalid week format.');
         }
     }

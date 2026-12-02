@@ -28,8 +28,8 @@ services:
     # Default rules run before additional registrars with the normal priority 0.
     # Additional registrars can replace rules registered earlier.
     #
-    # It takes the DateParserInterface of the application (see derafu/date) for the
-    # rules that read dates, and works in the default zone of PHP without one.
+    # It takes the DateContext of the application (see derafu/date) for the rules
+    # that read dates, and works in the default zone of PHP without one.
     Derafu\DataProcessor\Registrar\DefaultRuleRegistrar:
         autowire: true
         tags:

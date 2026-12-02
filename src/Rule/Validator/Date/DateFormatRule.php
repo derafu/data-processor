@@ -15,25 +15,25 @@ namespace Derafu\DataProcessor\Rule\Validator\Date;
 use Derafu\DataProcessor\Contract\RawParameterInterface;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
-use Derafu\Date\Contract\DateParserInterface;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
-use Derafu\Date\Service\DateParser;
+use Derafu\Date\Service\DateContext;
+use Derafu\Date\Service\Notation\FormatNotation;
 
 final class DateFormatRule implements ValidatorRuleInterface, RawParameterInterface
 {
     /**
-     * Reads the dates.
+     * Time zone to read the dates in.
      */
-    private readonly DateParserInterface $parser;
+    private readonly DateContext $context;
 
     /**
-     * @param DateParserInterface|null $parser Reads the dates, in its time zone.
-     * The one of the default zone of PHP if it is not given.
+     * @param DateContext|null $context Time zone to read the dates in. The
+     * default zone of PHP if it is not given.
      */
-    public function __construct(?DateParserInterface $parser = null)
+    public function __construct(?DateContext $context = null)
     {
-        $this->parser = $parser ?? new DateParser();
+        $this->context = $context ?? new DateContext();
     }
 
     public function validate(mixed $value, array $parameters = []): void
@@ -49,7 +49,7 @@ final class DateFormatRule implements ValidatorRuleInterface, RawParameterInterf
         $format = $parameters[0];
 
         try {
-            $date = $this->parser->parseStrict($value, $format);
+            $date = (new FormatNotation($format))->parse($value, $this->context);
         } catch (SkippedDateException $e) {
             throw new ValidationException([
                 'The date does not exist in the time zone {zone}.',

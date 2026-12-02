@@ -73,7 +73,7 @@ return [
     'Invalid IBAN length.' => 'Largo de IBAN inválido.',
     'Invalid IP format.' => 'Formato de IP inválido.',
     'Invalid IP version specified.' => 'Versión de IP especificada inválida.',
-    'Invalid IPv{version} format.' => 'Formato de IPv{version} inválido.',
+    'Invalid IP{version} format.' => 'Formato de IP{version} inválido.',
     'Invalid JSON string: {reason}' => 'Cadena JSON inválida: {reason}',
     'Invalid URL format.' => 'Formato de URL inválido.',
     'Invalid UUID format.' => 'Formato de UUID inválido.',

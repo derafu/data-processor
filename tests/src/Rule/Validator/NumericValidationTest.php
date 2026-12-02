@@ -21,7 +21,6 @@ use Derafu\DataProcessor\Rule\Caster\DateRule;
 use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
 use Derafu\DataProcessor\Rule\Caster\TimestampRule;
 use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
-use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\Numeric\DecimalRule;
 use Derafu\DataProcessor\Rule\Validator\Numeric\DigitsRangeRule;
 use Derafu\DataProcessor\Rule\Validator\Numeric\DigitsRule;
@@ -37,6 +36,7 @@ use Derafu\DataProcessor\RuleParser;
 use Derafu\DataProcessor\RuleRegistry;
 use Derafu\DataProcessor\RuleResolver;
 use Derafu\DataProcessor\RuleSet;
+use Derafu\DataProcessor\Support\DateInputNotation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -64,7 +64,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(DateTimeRule::class)]
 #[UsesClass(TimestampRule::class)]
 #[UsesClass(DateFormatRule::class)]
-#[UsesClass(DatetimeLocalRule::class)]
+#[UsesClass(DateInputNotation::class)]
 final class NumericValidationTest extends TestCase
 {
     private ProcessorInterface $processor;

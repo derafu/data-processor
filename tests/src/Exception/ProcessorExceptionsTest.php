@@ -114,7 +114,7 @@ final class ProcessorExceptionsTest extends TestCase
             'rule type' => [fn () => (new RuleResolver(new RuleRegistry()))->resolve('other', 'min:1'), InvalidArgumentException::class, 'Invalid rule type: other'],
             'ip version' => [fn () => (new IpRule())->validate('127.0.0.1', ['v5']), ValidationException::class, 'Invalid IP version specified.'],
             'ip format' => [fn () => (new IpRule())->validate('not an ip'), ValidationException::class, 'Invalid IP format.'],
-            'ip format with version' => [fn () => (new IpRule())->validate('not an ip', ['v4']), ValidationException::class, 'Invalid IPvv4 format.'],
+            'ip format with version' => [fn () => (new IpRule())->validate('not an ip', ['v4']), ValidationException::class, 'Invalid IPv4 format.'],
         ];
     }
 

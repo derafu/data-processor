@@ -38,8 +38,8 @@ use Derafu\DataProcessor\RuleParser;
 use Derafu\DataProcessor\RuleRegistry;
 use Derafu\DataProcessor\RuleResolver;
 use Derafu\DataProcessor\RuleSet;
+use Derafu\DataProcessor\Support\DateInputNotation;
 use Derafu\Date\Service\DateContext;
-use Derafu\Date\Service\DateParser;
 use Derafu\Date\Service\FixedClock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -71,15 +71,24 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(RuleParser::class)]
 #[UsesClass(RuleSet::class)]
 #[UsesClass(RequiredRule::class)]
+#[UsesClass(DateInputNotation::class)]
 final class DateZonesTest extends TestCase
 {
+    private const array ZONES = [
+        'America/Santiago',
+        'Australia/Lord_Howe',
+        'UTC',
+        'Asia/Tokyo',
+        'Pacific/Kiritimati',
+    ];
+
     /**
      * It is November 28, 2026 at 23:30 in Santiago: in UTC and in Tokyo it is
      * already November 29.
      */
     private function processor(string $zone, string $now = '2026-11-28T23:30:00-03:00'): ProcessorInterface
     {
-        $parser = new DateParser(new DateContext(new DateTimeZone($zone), new FixedClock($now)));
+        $parser = new DateContext(new DateTimeZone($zone), new FixedClock($now));
         $registry = new RuleRegistry();
         (new DefaultRuleRegistrar($parser))->register($registry);
 
@@ -261,55 +270,26 @@ final class DateZonesTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, string}>
+     * @return array<string, array{string}>
      */
-    public static function provideDatetimeLocalValuesTheZoneSkips(): array
+    public static function provideDatetimeLocalValuesThatSomeZoneSkips(): array
     {
         return [
-            'minutes, in Santiago' => ['America/Santiago', '2026-09-06T00:30'],
-            'seconds, in Santiago' => ['America/Santiago', '2026-09-06T00:59:59'],
-            'half an hour, in Lord Howe' => ['Australia/Lord_Howe', '2026-10-04T02:10'],
+            'minutes, skipped in Santiago' => ['2026-09-06T00:30'],
+            'seconds, skipped in Santiago' => ['2026-09-06T00:59:59'],
+            'half an hour, skipped in Lord Howe' => ['2026-10-04T02:10'],
+            'after the gap, in Santiago' => ['2026-09-06T01:00'],
+            'twice, in Santiago' => ['2026-04-04T23:30'],
         ];
     }
 
-    #[DataProvider('provideDatetimeLocalValuesTheZoneSkips')]
-    public function testADatetimeLocalThatTheZoneSkipsIsRefusedInThatZone(string $zone, string $value): void
+    #[DataProvider('provideDatetimeLocalValuesThatSomeZoneSkips')]
+    public function testADatetimeLocalIsValidInEveryZoneWhetherOrNotTheZoneHasThatTime(string $value): void
     {
-        try {
-            $this->processor($zone)->process($value, ['validate' => ['datetime_local']]);
-            $this->fail('A time that the zone skips must be refused.');
-        } catch (ValidationException $e) {
-            $this->assertSame(sprintf('The date does not exist in the time zone %s.', $zone), $e->getMessage());
-        }
-
-        // It exists in the zones that do not skip it, and the zone of the server does not matter.
-        foreach (['UTC', 'Asia/Tokyo', 'Pacific/Kiritimati'] as $other) {
-            $this->assertSame($value, $this->processor($other)->process($value, ['validate' => ['datetime_local']]));
-        }
-    }
-
-    public function testADatetimeLocalThatHappensTwiceOrJustAfterTheGapIsValid(): void
-    {
-        $processor = $this->processor('America/Santiago');
-
-        // The clocks go forward at 00:00 on September 6, 2026: 01:00 is the first
-        // time of the day. They go back at 24:00 on April 4, 2026: 23:30 happens twice.
-        foreach (['2026-09-06T01:00', '2026-09-06T01:30', '2026-04-04T23:30', '2026-04-05T00:30', '2026-11-28T23:30:15'] as $value) {
-            $this->assertSame($value, $processor->process($value, ['validate' => ['datetime_local']]));
-        }
-    }
-
-    public function testADatetimeLocalThatIsNotOneKeepsItsOwnMessageInAnyZone(): void
-    {
-        $processor = $this->processor('America/Santiago');
-
-        foreach (['2026-09-06 01:30', '2026-09-06', '2026-09-06T01:30Z', '2026-02-30T10:30', '2026-09-06T25:00'] as $value) {
-            try {
-                $processor->process($value, ['validate' => ['datetime_local']]);
-                $this->fail('A text that is not a datetime-local must be refused.');
-            } catch (ValidationException $e) {
-                $this->assertSame('Invalid datetime-local format.', $e->getMessage());
-            }
+        // The text of a datetime-local has no zone: the time that a zone skips
+        // is valid in all of them, and only `date_format` looks at the zone.
+        foreach (self::ZONES as $zone) {
+            $this->assertSame($value, $this->processor($zone)->process($value, ['validate' => ['datetime_local']]));
         }
     }
 

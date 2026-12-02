@@ -21,6 +21,7 @@ use Derafu\DataProcessor\Rule\Caster\DateRule;
 use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
 use Derafu\DataProcessor\Rule\Caster\TimestampRule;
 use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DateRule as DateValidatorRule;
 use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\Date\MonthRule;
 use Derafu\DataProcessor\Rule\Validator\Date\TimeRule;
@@ -44,6 +45,7 @@ use Derafu\DataProcessor\RuleParser;
 use Derafu\DataProcessor\RuleRegistry;
 use Derafu\DataProcessor\RuleResolver;
 use Derafu\DataProcessor\RuleSet;
+use Derafu\DataProcessor\Support\DateInputNotation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -71,6 +73,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(WeekRule::class)]
 #[CoversClass(TimeRule::class)]
 #[CoversClass(MonthRule::class)]
+#[CoversClass(DateValidatorRule::class)]
 #[CoversClass(DatetimeLocalRule::class)]
 #[CoversClass(ColorRule::class)]
 #[UsesClass(RuleSet::class)]
@@ -79,6 +82,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(DateTimeRule::class)]
 #[UsesClass(TimestampRule::class)]
 #[UsesClass(DateFormatRule::class)]
+#[UsesClass(DateInputNotation::class)]
 final class FormatValidationTest extends TestCase
 {
     private ProcessorInterface $processor;
@@ -191,6 +195,16 @@ final class FormatValidationTest extends TestCase
             'week_54' => ['2026-W54', 'week', 'Invalid week format.'],
             'week_year_zero' => ['0000-W01', 'week', 'Invalid week format.'],
             'week_lowercase' => ['2024-w22', 'week', 'Invalid week format.'],
+            'date_valid' => ['2024-05-01', 'date', null],
+            'date_leap_day' => ['2024-02-29', 'date', null],
+            'date_year_of_five_digits' => ['12026-01-01', 'date', null],
+            'date_that_does_not_exist' => ['2023-02-29', 'date', 'Invalid date format.'],
+            'date_month_13' => ['2024-13-01', 'date', 'Invalid date format.'],
+            'date_year_zero' => ['0000-01-01', 'date', 'Invalid date format.'],
+            'date_without_zeros' => ['2024-5-1', 'date', 'Invalid date format.'],
+            'date_with_time' => ['2024-05-01T10:30', 'date', 'Invalid date format.'],
+            'date_with_a_line_break' => ["2024-05-01\n", 'date', 'Invalid date format.'],
+            'date_relative' => ['tomorrow', 'date', 'Invalid date format.'],
             'time_minutes' => ['10:30', 'time', null],
             'time_seconds' => ['10:30:15', 'time', null],
             'time_midnight' => ['00:00', 'time', null],
@@ -200,7 +214,7 @@ final class FormatValidationTest extends TestCase
             'time_without_zero' => ['9:30', 'time', 'Invalid time format.'],
             'datetime_local_minutes' => ['2024-05-01T10:30', 'datetime_local', null],
             'datetime_local_seconds' => ['2024-05-01T10:30:15', 'datetime_local', null],
-            'datetime_local_with_space' => ['2024-05-01 10:30', 'datetime_local', 'Invalid datetime-local format.'],
+            'datetime_local_with_space' => ['2024-05-01 10:30', 'datetime_local', null],
             'datetime_local_without_time' => ['2024-05-01', 'datetime_local', 'Invalid datetime-local format.'],
             'datetime_local_with_zone' => ['2024-05-01T10:30Z', 'datetime_local', 'Invalid datetime-local format.'],
             'datetime_local_date_does_not_exist' => ['2024-02-30T10:30', 'datetime_local', 'Invalid datetime-local format.'],

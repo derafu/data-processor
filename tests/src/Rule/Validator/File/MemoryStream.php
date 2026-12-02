@@ -31,6 +31,7 @@ final class MemoryStream implements StreamInterface
      * @param bool $failsOnRewind Whether moving the stream fails.
      * @param bool $stalls Whether the stream never gives content and never
      * reaches its end, as a stream that is waiting for data.
+     * @param bool $failsOnRead Whether reading the stream fails.
      */
     public function __construct(
         private readonly string $content,
@@ -38,6 +39,7 @@ final class MemoryStream implements StreamInterface
         private readonly ?int $chunk = null,
         private readonly bool $failsOnRewind = false,
         private readonly bool $stalls = false,
+        private readonly bool $failsOnRead = false,
     ) {
     }
 
@@ -106,6 +108,10 @@ final class MemoryStream implements StreamInterface
 
     public function read(int $length): string
     {
+        if ($this->failsOnRead) {
+            throw new RuntimeException('The stream can not be read.');
+        }
+
         if ($this->stalls) {
             return '';
         }

@@ -18,8 +18,9 @@ use Derafu\DataProcessor\Rule\Caster;
 use Derafu\DataProcessor\Rule\Sanitizer;
 use Derafu\DataProcessor\Rule\Transformer;
 use Derafu\DataProcessor\Rule\Validator;
-use Derafu\Date\Contract\DateParserInterface;
-use Derafu\Date\Service\DateParser;
+use Derafu\DataProcessor\Support\DateInputNotation;
+use Derafu\Date\Service\DateContext;
+use Derafu\Date\Service\Notation\ChainNotation;
 
 /**
  * Registers all rules into the registry.
@@ -27,18 +28,24 @@ use Derafu\Date\Service\DateParser;
 final class DefaultRuleRegistrar implements RuleRegistrarInterface
 {
     /**
-     * Reads the dates of the rules that read them.
+     * Time zone and clock of the rules that read dates.
      */
-    private readonly DateParserInterface $parser;
+    private readonly DateContext $context;
 
     /**
-     * @param DateParserInterface|null $parser Reads the dates of the rules of
-     * dates, in its time zone and with its clock. The one of the default zone of
-     * PHP and the clock of the system if it is not given.
+     * Reads the text of the dates that the rules accept.
      */
-    public function __construct(?DateParserInterface $parser = null)
+    private readonly ChainNotation $notation;
+
+    /**
+     * @param DateContext|null $context Time zone and clock of the rules of
+     * dates. The default zone of PHP and the clock of the system if it is not
+     * given.
+     */
+    public function __construct(?DateContext $context = null)
     {
-        $this->parser = $parser ?? new DateParser();
+        $this->context = $context ?? new DateContext();
+        $this->notation = DateInputNotation::create();
     }
 
     /**
@@ -63,15 +70,15 @@ final class DefaultRuleRegistrar implements RuleRegistrarInterface
         $registry
             ->addCasterRule('boolean', Caster\BooleanRule::class)
             ->addCasterRule('bool', Caster\BooleanRule::class)
-            ->addCasterRule('date', new Caster\DateRule($this->parser))
-            ->addCasterRule('datetime', new Caster\DateTimeRule($this->parser))
+            ->addCasterRule('date', new Caster\DateRule($this->context, $this->notation))
+            ->addCasterRule('datetime', new Caster\DateTimeRule($this->context, $this->notation))
             ->addCasterRule('float', Caster\FloatRule::class)
             ->addCasterRule('decimal', Caster\FloatRule::class)
             ->addCasterRule('integer', Caster\IntegerRule::class)
             ->addCasterRule('int', Caster\IntegerRule::class)
             ->addCasterRule('string', Caster\StringRule::class)
             ->addCasterRule('str', Caster\StringRule::class)
-            ->addCasterRule('timestamp', new Caster\TimestampRule($this->parser))
+            ->addCasterRule('timestamp', new Caster\TimestampRule($this->context, $this->notation))
         ;
     }
 
@@ -162,19 +169,20 @@ final class DefaultRuleRegistrar implements RuleRegistrarInterface
             ->addValidatorRule('declined', Validator\Boolean\DeclinedRule::class)
 
             // Date validation.
-            ->addValidatorRule('after_or_equal', new Validator\Date\AfterOrEqualRule($this->parser))
-            ->addValidatorRule('after', new Validator\Date\AfterRule($this->parser))
-            ->addValidatorRule('before_or_equal', new Validator\Date\BeforeOrEqualRule($this->parser))
-            ->addValidatorRule('before', new Validator\Date\BeforeRule($this->parser))
-            ->addValidatorRule('between', new Validator\Date\BetweenRule($this->parser))
-            ->addValidatorRule('date_equals', new Validator\Date\DateEqualsRule($this->parser))
-            ->addValidatorRule('date_format', new Validator\Date\DateFormatRule($this->parser))
-            ->addValidatorRule('datetime_local', new Validator\Date\DatetimeLocalRule($this->parser))
+            ->addValidatorRule('after_or_equal', new Validator\Date\AfterOrEqualRule($this->context, $this->notation))
+            ->addValidatorRule('after', new Validator\Date\AfterRule($this->context, $this->notation))
+            ->addValidatorRule('before_or_equal', new Validator\Date\BeforeOrEqualRule($this->context, $this->notation))
+            ->addValidatorRule('before', new Validator\Date\BeforeRule($this->context, $this->notation))
+            ->addValidatorRule('between', new Validator\Date\BetweenRule($this->context, $this->notation))
+            ->addValidatorRule('date', Validator\Date\DateRule::class)
+            ->addValidatorRule('date_equals', new Validator\Date\DateEqualsRule($this->context, $this->notation))
+            ->addValidatorRule('date_format', new Validator\Date\DateFormatRule($this->context))
+            ->addValidatorRule('datetime_local', Validator\Date\DatetimeLocalRule::class)
             ->addValidatorRule('month', Validator\Date\MonthRule::class)
             ->addValidatorRule('time', Validator\Date\TimeRule::class)
             ->addValidatorRule('week', Validator\Date\WeekRule::class)
-            ->addValidatorRule('weekday', new Validator\Date\WeekdayRule($this->parser))
-            ->addValidatorRule('weekend', new Validator\Date\WeekendRule($this->parser))
+            ->addValidatorRule('weekday', new Validator\Date\WeekdayRule($this->context, $this->notation))
+            ->addValidatorRule('weekend', new Validator\Date\WeekendRule($this->context, $this->notation))
 
             // File validation.
             ->addValidatorRule('file', Validator\File\FileRule::class)

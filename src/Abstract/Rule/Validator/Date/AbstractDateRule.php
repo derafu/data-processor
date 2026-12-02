@@ -16,42 +16,60 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
-use Derafu\Date\Contract\DateParserInterface;
+use Derafu\DataProcessor\Support\DateInputNotation;
+use Derafu\Date\Contract\NotationParserInterface;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
+use Derafu\Date\Service\DateContext;
 use Derafu\Date\Service\DateParser;
 
 /**
  * Base of the validators of dates.
  *
- * The dates are read with a parser, which has the time zone and the clock: a
- * date without a zone (`2025-03-09`) is read in the zone of the parser, and
+ * The dates are read with a context, which has the time zone and the clock: a
+ * date without a zone (`2025-03-09`) is read in the zone of the context, and
  * `today`, `tomorrow` and the other relative texts are read from its clock.
  */
 abstract class AbstractDateRule implements ValidatorRuleInterface
 {
     /**
-     * Reads the dates.
+     * Time zone and clock to read the dates with.
      */
-    private readonly DateParserInterface $parser;
+    private readonly DateContext $context;
 
     /**
-     * @param DateParserInterface|null $parser Reads the dates, in its time zone
-     * and with its clock. The one of the default zone of PHP and the clock of the
-     * system if it is not given.
+     * Reads the parameters that are relative (`today`, `+1 week`).
      */
-    public function __construct(?DateParserInterface $parser = null)
+    private readonly DateParser $parser;
+
+    /**
+     * Reads the text of a date.
+     */
+    private readonly NotationParserInterface $notation;
+
+    /**
+     * @param DateContext|null $context Time zone and clock to read the dates
+     * with. The default zone of PHP and the clock of the system if it is not
+     * given.
+     * @param NotationParserInterface|null $notation Reads the text of a date. ISO
+     * 8601, the form that the databases give and the offset without the colon
+     * if it is not given.
+     */
+    public function __construct(?DateContext $context = null, ?NotationParserInterface $notation = null)
     {
-        $this->parser = $parser ?? new DateParser();
+        $this->context = $context ?? new DateContext();
+        $this->parser = new DateParser($this->context);
+        $this->notation = $notation ?? DateInputNotation::create();
     }
 
     /**
      * Reads the value to validate as a date.
      *
-     * A string must be an absolute date in ISO 8601: `YYYY-MM-DD`, or with a
-     * time, `YYYY-MM-DDTHH:MM[:SS[.fraction]]` (a space can replace the `T`),
-     * and with `Z` or an offset (`+03:00`) at the end. The date and the time
-     * must exist, also in the time zone: a time that it skips when the clocks go
+     * A string must be an absolute date in one of the notations of
+     * `DateInputNotation`: ISO 8601 (`YYYY-MM-DD`, or with a time and with `Z` or
+     * an offset at the end), the form that the databases give (a space instead
+     * of the `T`) or an offset without the colon. The date and the time must
+     * exist, also in the time zone: a time that it skips when the clocks go
      * forward is not a date. A relative text as `tomorrow` or `+1 day`, or a
      * date in another format, is not a date (`date_format` validates those). An
      * object that is a date is valid.
@@ -71,7 +89,7 @@ abstract class AbstractDateRule implements ValidatorRuleInterface
         }
 
         try {
-            return $this->parser->parseIso8601($value);
+            return $this->notation->parse($value, $this->context);
         } catch (SkippedDateException $e) {
             throw new ValidationException([
                 'The date does not exist in the time zone {zone}.',
@@ -86,8 +104,8 @@ abstract class AbstractDateRule implements ValidatorRuleInterface
      * Parses the date that a rule compares with, given as its parameter.
      *
      * It can be relative (`now`, `today`, `tomorrow`, `+1 week`): it is read
-     * from the clock of the parser. It cannot say a time zone of its own
-     * (`today UTC`): the zone is the one of the parser.
+     * from the clock of the context. It cannot say a time zone of its own
+     * (`today UTC`): the zone is the one of the context.
      *
      * @param string $parameter The parameter, as it was written.
      * @return DateTimeImmutable

@@ -21,7 +21,6 @@ use Derafu\DataProcessor\Rule\Caster\DateRule;
 use Derafu\DataProcessor\Rule\Caster\DateTimeRule;
 use Derafu\DataProcessor\Rule\Caster\TimestampRule;
 use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
-use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\File\FileRule;
 use Derafu\DataProcessor\Rule\Validator\File\ImageRule;
 use Derafu\DataProcessor\Rule\Validator\File\MimeTypeRule;
@@ -29,6 +28,7 @@ use Derafu\DataProcessor\RuleParser;
 use Derafu\DataProcessor\RuleRegistry;
 use Derafu\DataProcessor\RuleResolver;
 use Derafu\DataProcessor\RuleSet;
+use Derafu\DataProcessor\Support\DateInputNotation;
 use Derafu\DataProcessor\ValueObject\FileInfo;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -55,7 +55,7 @@ use RuntimeException;
 #[UsesClass(DateTimeRule::class)]
 #[UsesClass(TimestampRule::class)]
 #[UsesClass(DateFormatRule::class)]
-#[UsesClass(DatetimeLocalRule::class)]
+#[UsesClass(DateInputNotation::class)]
 final class FileValidationTest extends TestCase
 {
     private string $tempDir;

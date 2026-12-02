@@ -16,11 +16,14 @@ use DateTime;
 use DateTimeImmutable;
 use Derafu\DataProcessor\Exception\CastingException;
 use Derafu\DataProcessor\Rule\Caster\TimestampRule;
+use Derafu\DataProcessor\Support\DateInputNotation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(TimestampRule::class)]
+#[UsesClass(DateInputNotation::class)]
 final class TimestampRuleTest extends TestCase
 {
     private TimestampRule $rule;

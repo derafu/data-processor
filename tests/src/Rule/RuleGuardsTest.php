@@ -40,6 +40,7 @@ use Derafu\DataProcessor\Rule\Validator\Date\BeforeRule;
 use Derafu\DataProcessor\Rule\Validator\Date\BetweenRule;
 use Derafu\DataProcessor\Rule\Validator\Date\DateEqualsRule;
 use Derafu\DataProcessor\Rule\Validator\Date\DateFormatRule;
+use Derafu\DataProcessor\Rule\Validator\Date\DateRule as DateValidatorRule;
 use Derafu\DataProcessor\Rule\Validator\Date\DatetimeLocalRule;
 use Derafu\DataProcessor\Rule\Validator\Date\MonthRule;
 use Derafu\DataProcessor\Rule\Validator\Date\TimeRule;
@@ -79,12 +80,13 @@ use Derafu\DataProcessor\Rule\Validator\String\MinLengthRule;
 use Derafu\DataProcessor\Rule\Validator\String\NotRegexRule;
 use Derafu\DataProcessor\Rule\Validator\String\RegexRule;
 use Derafu\DataProcessor\Rule\Validator\String\StartsWithRule;
+use Derafu\DataProcessor\Support\DateInputNotation;
 use Derafu\Date\Service\DateContext;
-use Derafu\Date\Service\DateParser;
 use Derafu\Date\Service\FixedClock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Stringable;
@@ -127,6 +129,7 @@ use Stringable;
 #[CoversClass(WeekRule::class)]
 #[CoversClass(TimeRule::class)]
 #[CoversClass(MonthRule::class)]
+#[CoversClass(DateValidatorRule::class)]
 #[CoversClass(DatetimeLocalRule::class)]
 #[CoversClass(ColorRule::class)]
 #[CoversClass(IpRule::class)]
@@ -153,6 +156,7 @@ use Stringable;
 #[CoversClass(MinLengthRule::class)]
 #[CoversClass(MaxItemsRule::class)]
 #[CoversClass(MinItemsRule::class)]
+#[UsesClass(DateInputNotation::class)]
 final class RuleGuardsTest extends TestCase
 {
     /**
@@ -174,6 +178,7 @@ final class RuleGuardsTest extends TestCase
             'HostnameRule' => [new HostnameRule()],
             'HostRule' => [new HostRule()],
             'ColorRule' => [new ColorRule()],
+            'DateValidatorRule' => [new DateValidatorRule()],
             'DatetimeLocalRule' => [new DatetimeLocalRule()],
             'MonthRule' => [new MonthRule()],
             'TimeRule' => [new TimeRule()],
@@ -567,7 +572,7 @@ final class RuleGuardsTest extends TestCase
     #[Test]
     public function shouldCompareWithTheCurrentMomentWhenTheDateIsNow(): void
     {
-        $parser = new DateParser(new DateContext(new DateTimeZone('UTC'), new FixedClock('2024-06-15T12:00:00+00:00')));
+        $parser = new DateContext(new DateTimeZone('UTC'), new FixedClock('2024-06-15T12:00:00+00:00'));
 
         (new AfterOrEqualRule($parser))->validate('2024-06-15 12:00:00', ['now']);
         (new BeforeOrEqualRule($parser))->validate('2024-06-15 12:00:00', ['now']);

@@ -16,25 +16,35 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Derafu\DataProcessor\Contract\CasterRuleInterface;
 use Derafu\DataProcessor\Exception\CastingException;
-use Derafu\Date\Contract\DateParserInterface;
+use Derafu\DataProcessor\Support\DateInputNotation;
+use Derafu\Date\Contract\NotationParserInterface;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
-use Derafu\Date\Service\DateParser;
+use Derafu\Date\Service\DateContext;
 
 final class DateRule implements CasterRuleInterface
 {
     /**
-     * Reads the dates.
+     * Time zone to read the dates in.
      */
-    private readonly DateParserInterface $parser;
+    private readonly DateContext $context;
 
     /**
-     * @param DateParserInterface|null $parser Reads the dates, in its time zone.
-     * The one of the default zone of PHP if it is not given.
+     * Reads the dates.
      */
-    public function __construct(?DateParserInterface $parser = null)
+    private readonly NotationParserInterface $notation;
+
+    /**
+     * @param DateContext|null $context Time zone to read the dates in. The
+     * default zone of PHP if it is not given.
+     * @param NotationParserInterface|null $notation Reads the text of a date. ISO
+     * 8601, the form that the databases give and the offset without the colon
+     * if it is not given.
+     */
+    public function __construct(?DateContext $context = null, ?NotationParserInterface $notation = null)
     {
-        $this->parser = $parser ?? new DateParser();
+        $this->context = $context ?? new DateContext();
+        $this->notation = $notation ?? DateInputNotation::create();
     }
 
     public function cast(mixed $value, array $parameters = []): DateTimeImmutable
@@ -54,8 +64,8 @@ final class DateRule implements CasterRuleInterface
 
         try {
             $date = is_string($value)
-                ? $this->parser->parseIso8601($value)
-                : $this->parser->ensure($value);
+                ? $this->notation->parse($value, $this->context)
+                : DateTimeImmutable::createFromInterface($value);
 
             return $date->setTime(0, 0);
         } catch (SkippedDateException $e) {

@@ -14,35 +14,20 @@ namespace Derafu\DataProcessor\Rule\Validator\Date;
 
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
-use Derafu\Date\Contract\DateParserInterface;
-use Derafu\Date\Exception\SkippedDateException;
-use Derafu\Date\Service\DateParser;
-use Derafu\Date\Support\DateNotation;
+use Derafu\Date\Service\Notation\HtmlDateTimeLocalNotation;
 
 /**
  * Validates a date and time as `<input type="datetime-local">` sends it:
  * `YYYY-MM-DDTHH:MM` or `YYYY-MM-DDTHH:MM:SS`.
  *
- * The text has no time zone and the separator is the `T`. The date must exist,
- * and the time must exist in the time zone of the parser: a time that the zone
- * skips when the clocks go forward is refused.
+ * A local date and time has no time zone and the separator is the `T`. The date
+ * must exist. The rule checks the text and nothing else: whether the time
+ * exists in a given time zone depends on the zone where the text is read, not
+ * on the text, so it is not checked here (`date_format` does it, in the zone of
+ * its parser).
  */
 final class DatetimeLocalRule implements ValidatorRuleInterface
 {
-    /**
-     * Reads the dates.
-     */
-    private readonly DateParserInterface $parser;
-
-    /**
-     * @param DateParserInterface|null $parser Reads the dates, in its time zone.
-     * The one of the default zone of PHP if it is not given.
-     */
-    public function __construct(?DateParserInterface $parser = null)
-    {
-        $this->parser = $parser ?? new DateParser();
-    }
-
     /**
      * {@inheritDoc}
      */
@@ -52,17 +37,8 @@ final class DatetimeLocalRule implements ValidatorRuleInterface
             throw new ValidationException('Value must be a string.');
         }
 
-        if (!DateNotation::isIso8601LocalDateTime($value)) {
+        if (!(new HtmlDateTimeLocalNotation())->isValid($value)) {
             throw new ValidationException('Invalid datetime-local format.');
-        }
-
-        try {
-            $this->parser->parseIso8601($value);
-        } catch (SkippedDateException $e) {
-            throw new ValidationException([
-                'The date does not exist in the time zone {zone}.',
-                'zone' => $e->getZone(),
-            ]);
         }
     }
 }

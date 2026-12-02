@@ -33,7 +33,7 @@ final class IpRule implements ValidatorRuleInterface
 
         if (!filter_var($value, FILTER_VALIDATE_IP, $flags)) {
             if ($version) {
-                throw new ValidationException(['Invalid IPv{version} format.', 'version' => $version]);
+                throw new ValidationException(['Invalid IP{version} format.', 'version' => $version]);
             }
 
             throw new ValidationException('Invalid IP format.');
