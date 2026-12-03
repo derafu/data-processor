@@ -12,9 +12,11 @@ declare(strict_types=1);
 
 namespace Derafu\DataProcessor;
 
+use Derafu\DataProcessor\Contract\ContextAwareInterface;
 use Derafu\DataProcessor\Contract\ProcessorInterface;
 use Derafu\DataProcessor\Contract\RuleParserInterface;
 use Derafu\DataProcessor\Contract\RuleResolverInterface;
+use Derafu\DataProcessor\ValueObject\ProcessorContext;
 use Derafu\Value\ValueInspector;
 
 /**
@@ -26,10 +28,27 @@ use Derafu\Value\ValueInspector;
  */
 final class Processor implements ProcessorInterface
 {
+    /**
+     * Circumstances of the processing, if they are not the ones that the rules
+     * were registered with.
+     */
+    private ?ProcessorContext $context = null;
+
     public function __construct(
         private readonly RuleResolverInterface $resolver,
         private readonly RuleParserInterface $parser
     ) {
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function withContext(ProcessorContext $context): static
+    {
+        $processor = clone $this;
+        $processor->context = $context;
+
+        return $processor;
     }
 
     /**
@@ -56,18 +75,21 @@ final class Processor implements ProcessorInterface
             // First, apply caster rule (only one allowed).
             if ($set->cast !== null) {
                 [$rule, $parameters] = $this->resolver->resolve('cast', $set->cast);
+                $rule = $this->inContext($rule);
                 $value = $rule->cast($value, $parameters);
             }
 
             // Apply transformer rules.
             foreach ($set->transform as $ruleString) {
                 [$rule, $parameters] = $this->resolver->resolve('transform', $ruleString);
+                $rule = $this->inContext($rule);
                 $value = $rule->transform($value, $parameters);
             }
 
             // Apply sanitizer rules.
             foreach ($set->sanitize as $ruleString) {
                 [$rule, $parameters] = $this->resolver->resolve('sanitize', $ruleString);
+                $rule = $this->inContext($rule);
                 $value = $rule->sanitize($value, $parameters);
             }
         }
@@ -77,6 +99,7 @@ final class Processor implements ProcessorInterface
         // if it is not required, the rules are skipped.
         foreach ($validationRules as $ruleString) {
             [$rule, $parameters] = $this->resolver->resolve('validate', $ruleString);
+            $rule = $this->inContext($rule);
 
             if (!$hasRequiredRule && ValueInspector::isBlank($value) && !$this->isRequiredRule($ruleString)) {
                 continue;
@@ -86,6 +109,23 @@ final class Processor implements ProcessorInterface
         }
 
         return $value;
+    }
+
+    /**
+     * The rule as it works in the context of this processor: a rule that
+     * depends on the context is given it; the other rules are the same.
+     *
+     * @template T of object
+     * @param T $rule The rule as it was registered.
+     * @return T
+     */
+    private function inContext(object $rule): object
+    {
+        if ($this->context === null || !$rule instanceof ContextAwareInterface) {
+            return $rule;
+        }
+
+        return $rule->withContext($this->context);
     }
 
     /**

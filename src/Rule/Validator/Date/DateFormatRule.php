@@ -12,15 +12,17 @@ declare(strict_types=1);
 
 namespace Derafu\DataProcessor\Rule\Validator\Date;
 
+use Derafu\DataProcessor\Contract\ContextAwareInterface;
 use Derafu\DataProcessor\Contract\RawParameterInterface;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
+use Derafu\DataProcessor\ValueObject\ProcessorContext;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
 use Derafu\Date\Service\DateContext;
 use Derafu\Date\Service\Notation\FormatNotation;
 
-final class DateFormatRule implements ValidatorRuleInterface, RawParameterInterface
+final class DateFormatRule implements ValidatorRuleInterface, RawParameterInterface, ContextAwareInterface
 {
     /**
      * Time zone to read the dates in.
@@ -34,6 +36,19 @@ final class DateFormatRule implements ValidatorRuleInterface, RawParameterInterf
     public function __construct(?DateContext $context = null)
     {
         $this->context = $context ?? new DateContext();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function withContext(ProcessorContext $context): static
+    {
+        $dates = $context->getDateContext();
+        if ($dates === null) {
+            return $this;
+        }
+
+        return new self($dates);
     }
 
     public function validate(mixed $value, array $parameters = []): void

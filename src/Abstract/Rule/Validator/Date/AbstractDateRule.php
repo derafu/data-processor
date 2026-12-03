@@ -14,9 +14,11 @@ namespace Derafu\DataProcessor\Abstract\Rule\Validator\Date;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use Derafu\DataProcessor\Contract\ContextAwareInterface;
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
 use Derafu\DataProcessor\Support\DateInputNotation;
+use Derafu\DataProcessor\ValueObject\ProcessorContext;
 use Derafu\Date\Contract\NotationParserInterface;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
@@ -30,7 +32,7 @@ use Derafu\Date\Service\DateParser;
  * date without a zone (`2025-03-09`) is read in the zone of the context, and
  * `today`, `tomorrow` and the other relative texts are read from its clock.
  */
-abstract class AbstractDateRule implements ValidatorRuleInterface
+abstract class AbstractDateRule implements ValidatorRuleInterface, ContextAwareInterface
 {
     /**
      * Time zone and clock to read the dates with.
@@ -60,6 +62,22 @@ abstract class AbstractDateRule implements ValidatorRuleInterface
         $this->context = $context ?? new DateContext();
         $this->parser = new DateParser($this->context);
         $this->notation = $notation ?? DateInputNotation::create();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function withContext(ProcessorContext $context): static
+    {
+        $dates = $context->getDateContext();
+        if ($dates === null) {
+            return $this;
+        }
+
+        return clone($this, [
+            'context' => $dates,
+            'parser' => new DateParser($dates),
+        ]);
     }
 
     /**

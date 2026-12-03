@@ -15,7 +15,12 @@ namespace Derafu\DataProcessor\Contract;
 use Derafu\DataProcessor\Exception\ProcessorException;
 use Derafu\DataProcessor\RuleSet;
 
-interface ProcessorInterface
+/**
+ * Processes a value with rules. Working in another context (`withContext()`)
+ * changes the circumstances of the rules that depend on them, as the time zone
+ * of the dates.
+ */
+interface ProcessorInterface extends ContextAwareInterface
 {
     /**
      * Processes a value through all specified rules.

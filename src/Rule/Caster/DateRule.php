@@ -15,14 +15,16 @@ namespace Derafu\DataProcessor\Rule\Caster;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Derafu\DataProcessor\Contract\CasterRuleInterface;
+use Derafu\DataProcessor\Contract\ContextAwareInterface;
 use Derafu\DataProcessor\Exception\CastingException;
 use Derafu\DataProcessor\Support\DateInputNotation;
+use Derafu\DataProcessor\ValueObject\ProcessorContext;
 use Derafu\Date\Contract\NotationParserInterface;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
 use Derafu\Date\Service\DateContext;
 
-final class DateRule implements CasterRuleInterface
+final class DateRule implements CasterRuleInterface, ContextAwareInterface
 {
     /**
      * Time zone to read the dates in.
@@ -45,6 +47,19 @@ final class DateRule implements CasterRuleInterface
     {
         $this->context = $context ?? new DateContext();
         $this->notation = $notation ?? DateInputNotation::create();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function withContext(ProcessorContext $context): static
+    {
+        $dates = $context->getDateContext();
+        if ($dates === null) {
+            return $this;
+        }
+
+        return new self($dates, $this->notation);
     }
 
     public function cast(mixed $value, array $parameters = []): DateTimeImmutable
