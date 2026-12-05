@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Derafu\TestsDataProcessor\Rule\Validator;
 
+use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Derafu\DataProcessor\Abstract\Rule\Validator\Date\AbstractDateRule;
@@ -39,8 +40,11 @@ use Derafu\DataProcessor\RuleRegistry;
 use Derafu\DataProcessor\RuleResolver;
 use Derafu\DataProcessor\RuleSet;
 use Derafu\DataProcessor\Support\DateInputNotation;
+use Derafu\DataProcessor\ValueObject\ProcessorContext;
 use Derafu\Date\Service\DateContext;
 use Derafu\Date\Service\FixedClock;
+use Derafu\Date\ValueObject\Day;
+use Derafu\Date\ValueObject\Month;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -72,6 +76,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(RuleSet::class)]
 #[UsesClass(RequiredRule::class)]
 #[UsesClass(DateInputNotation::class)]
+#[UsesClass(ProcessorContext::class)]
 final class DateZonesTest extends TestCase
 {
     private const array ZONES = [
@@ -96,9 +101,22 @@ final class DateZonesTest extends TestCase
     }
 
     /**
+     * Processes a text with the caster of days, and gives the day as text.
+     */
+    private function dayOf(ProcessorInterface $processor, string $text): string
+    {
+        $day = $processor->process($text, ['cast' => 'date']);
+        if (!$day instanceof Day) {
+            self::fail('The caster must give a day.');
+        }
+
+        return $day->toString();
+    }
+
+    /**
      * Processes a text with a caster that gives a date.
      */
-    private function dateOf(ProcessorInterface $processor, string $text, string $caster): DateTimeInterface
+    private function dateOf(ProcessorInterface $processor, Day|string $text, string $caster): DateTimeInterface
     {
         $date = $processor->process($text, ['cast' => $caster]);
         if (!$date instanceof DateTimeInterface) {
@@ -164,12 +182,271 @@ final class DateZonesTest extends TestCase
 
                 $this->assertSame('2026-11-28', $processor->process('2026-11-28', ['validate' => ['date_equals:today']]));
                 $this->assertSame(1795834800, $processor->process('2026-11-28', ['cast' => 'timestamp']));
-                $this->assertSame('2026-11-28T00:00:00-03:00', $this->dateOf($processor, '2026-11-28T15:45:00', 'date')->format('c'));
+                $this->assertSame('2026-11-28', $this->dayOf($processor, '2026-11-28T15:45:00'));
                 $this->assertSame('2026-11-28T15:45:00-03:00', $this->dateOf($processor, '2026-11-28T15:45:00', 'datetime')->format('c'));
             }
         } finally {
             date_default_timezone_set($previous);
         }
+    }
+
+    /**
+     * A day is compared as the whole day, from its first instant to its last
+     * one, and a date with a time as one instant. It is November 28, 2026 at
+     * 23:30 in Santiago.
+     *
+     * @return array<string, array{string, string, bool}>
+     */
+    public static function provideDaysAndInstants(): array
+    {
+        return [
+            // An instant of the day, against the day.
+            'an instant of today is not after today' => ['2026-11-28T15:00', 'after:today', false],
+            'an instant of today is after or equal to today' => ['2026-11-28T15:00', 'after_or_equal:today', true],
+            'an instant of today is not before today' => ['2026-11-28T15:00', 'before:today', false],
+            'an instant of today is before or equal to today' => ['2026-11-28T15:00', 'before_or_equal:today', true],
+            'an instant of today is equal to today' => ['2026-11-28T15:00', 'date_equals:today', true],
+            'an instant of the last day is between two days' => ['2026-11-28T15:00', 'between:yesterday,today', true],
+            'an instant of the first day is between two days' => ['2026-11-28T15:00', 'between:today,tomorrow', true],
+            'a day without midnight is read from its first hour' => ['2026-09-06T01:00', 'after_or_equal:2026-09-06', true],
+            'an instant of a day written as a date' => ['2026-11-28T15:00', 'before_or_equal:2026-11-28', true],
+            'an instant of a day written as a date is not after it' => ['2026-11-28T15:00', 'after:2026-11-28', false],
+            'a day written with capitals' => ['2026-11-28T15:00', 'date_equals:Today', true],
+            'a parameter with a time before the day is an instant' => ['2026-11-28T15:00', 'date_equals:10:00 2026-11-28', false],
+            'a parameter with a time before the day is that instant' => ['2026-11-28T10:00', 'date_equals:10:00 2026-11-28', true],
+            // The limits of the day.
+            'the first instant of the day is equal to it' => ['2026-11-28T00:00', 'date_equals:2026-11-28', true],
+            'the first instant of the day is after or equal to it' => ['2026-11-28T00:00', 'after_or_equal:2026-11-28', true],
+            'the last instant of the day is equal to it' => ['2026-11-28T23:59:59.999', 'date_equals:2026-11-28', true],
+            'the last instant of the day is before or equal to it' => ['2026-11-28T23:59:59.999', 'before_or_equal:2026-11-28', true],
+            'the last instant of the day before is before it' => ['2026-11-27T23:59:59.999', 'before:2026-11-28', true],
+            'the last instant of the day before is not equal to it' => ['2026-11-27T23:59:59.999', 'date_equals:2026-11-28', false],
+            'the first instant of the next day is after it' => ['2026-11-29T00:00', 'after:2026-11-28', true],
+            'the first instant of the next day is not before or equal to it' => ['2026-11-29T00:00', 'before_or_equal:2026-11-28', false],
+            'a day without midnight starts at its first hour' => ['2026-09-06T01:00', 'date_equals:2026-09-06', true],
+            'the end of the day before a day without midnight' => ['2026-09-05T23:59:59', 'date_equals:2026-09-06', false],
+            // A day, against an instant: now is 23:30 of today.
+            'today is after or equal to now' => ['2026-11-28', 'after_or_equal:now', true],
+            'today is before or equal to now' => ['2026-11-28', 'before_or_equal:now', true],
+            'today is equal to now' => ['2026-11-28', 'date_equals:now', true],
+            'today is not after now' => ['2026-11-28', 'after:now', false],
+            'today is not before now' => ['2026-11-28', 'before:now', false],
+            'yesterday is before now' => ['2026-11-27', 'before:now', true],
+            'tomorrow is after now' => ['2026-11-29', 'after:now', true],
+            // The spaces around a parameter.
+            'a day after a comma and a space' => ['2026-11-28T15:00', 'between:2026-11-01, 2026-11-28', true],
+            'a day after a space' => ['2026-11-28T15:00', 'date_equals: 2026-11-28', true],
+            'a day before a line break' => ['2026-11-28T15:00', "date_equals:2026-11-28\n", true],
+            'a relative day between spaces' => ['2026-11-28T15:00', 'date_equals: today ', true],
+            // The same instant.
+            'not before now at the same instant' => ['2026-11-28T23:30:00-03:00', 'before:now', false],
+            'between now and now at the same instant' => ['2026-11-28T23:30:00-03:00', 'between:now,now', true],
+            'the first instant of a range of days' => ['2026-11-28T00:00', 'between:today,tomorrow', true],
+            'the last instant of a range of days' => ['2026-11-28T23:59:59.999999', 'between:yesterday,today', true],
+            // A range that starts at an instant and ends on a day.
+            'a range from an instant to the end of its day' => ['2026-11-28T16:00', 'between:2026-11-28T15:00,2026-11-28', true],
+            'before the instant where the range starts' => ['2026-11-28T14:59', 'between:2026-11-28T15:00,2026-11-28', false],
+        ];
+    }
+
+    #[DataProvider('provideDaysAndInstants')]
+    public function testADayIsComparedAsTheWholeDay(string $value, string $rule, bool $passes): void
+    {
+        $processor = $this->processor('America/Santiago');
+
+        if (!$passes) {
+            $this->expectException(ValidationException::class);
+        }
+
+        $this->assertSame($value, $processor->process($value, ['validate' => [$rule]]));
+    }
+
+    public function testTheValueIsReadInTheZoneOfTheContextThatTheProcessorReceives(): void
+    {
+        $tokyo = new ProcessorContext(new DateContext(new DateTimeZone('Asia/Tokyo'), new FixedClock('2026-11-28T23:30:00-03:00')));
+        $processor = $this->processor('America/Santiago')->withContext($tokyo);
+
+        // Both are 10:00 in Tokyo.
+        $this->assertSame('2026-11-28T10:00', $processor->process('2026-11-28T10:00', ['validate' => ['date_equals:2026-11-28T10:00']]));
+    }
+
+    public function testAParameterThatIsNotADayOfTheCalendarIsInvalid(): void
+    {
+        $messages = [];
+        foreach (['America/Santiago' => ['2026-02-30', ' 2026-02-30', '2027-02-29', '2026-13-01', '0000-12-31'], 'Pacific/Apia' => ['2011-12-30']] as $zone => $parameters) {
+            foreach ($parameters as $parameter) {
+                try {
+                    $this->processor($zone)->process('2026-03-02', ['validate' => ['date_equals:' . $parameter]]);
+                    $messages[$parameter] = 'valid';
+                } catch (ValidationException $e) {
+                    $messages[$parameter] = $e->getMessage();
+                }
+            }
+        }
+
+        // Samoa skipped December 30, 2011.
+        $this->assertSame([
+            '2026-02-30' => 'Invalid parameter: 2026-02-30',
+            ' 2026-02-30' => 'Invalid parameter:  2026-02-30',
+            '2027-02-29' => 'Invalid parameter: 2027-02-29',
+            '2026-13-01' => 'Invalid parameter: 2026-13-01',
+            '0000-12-31' => 'Invalid parameter: 0000-12-31',
+            '2011-12-30' => 'Invalid parameter: 2011-12-30',
+        ], $messages);
+    }
+
+    public function testTheMessageOfARangeWritesItsDaysAsDaysAndItsInstantsWithTheirTime(): void
+    {
+        $processor = $this->processor('America/Santiago');
+        $messages = [];
+        foreach (['between:2026-11-28T12:00,2026-11-28T18:00', 'between:2026-11-29,2026-11-30', 'between:2026-11-28T12:00,tomorrow'] as $rule) {
+            try {
+                $processor->process('2026-11-28T10:00', ['validate' => [$rule]]);
+                $messages[$rule] = 'valid';
+            } catch (ValidationException $e) {
+                $messages[$rule] = $e->getMessage();
+            }
+        }
+
+        $this->assertSame([
+            'between:2026-11-28T12:00,2026-11-28T18:00' => 'Date must be between 2026-11-28 12:00:00 and 2026-11-28 18:00:00.',
+            'between:2026-11-29,2026-11-30' => 'Date must be between 2026-11-29 and 2026-11-30.',
+            'between:2026-11-28T12:00,tomorrow' => 'Date must be between 2026-11-28 12:00:00 and 2026-11-29.',
+        ], $messages);
+    }
+
+    /**
+     * A year and a month are compared as the whole year and the whole month. It
+     * is November 28, 2026 at 23:30 in Santiago.
+     *
+     * @return array<string, array{Month|string, string, bool}>
+     */
+    public static function provideYearsAndMonths(): array
+    {
+        return [
+            // A year as the parameter.
+            'a day of the year is before or equal to it' => ['2026-06-15', 'before_or_equal:2026', true],
+            'a day of the year is after or equal to it' => ['2026-06-15', 'after_or_equal:2026', true],
+            'a day of the year is equal to it' => ['2026-06-15', 'date_equals:2026', true],
+            'the last instant of the year is equal to it' => ['2026-12-31T23:59:59.999999', 'date_equals:2026', true],
+            'the first instant of the next year is not equal to it' => ['2027-01-01T00:00', 'date_equals:2026', false],
+            'the last instant of the year before is not after or equal to it' => ['2025-12-31T23:59:59.999999', 'after_or_equal:2026', false],
+            'a day of the year is not after it' => ['2026-12-31', 'after:2026', false],
+            'a day of the year is after the year before' => ['2026-01-01', 'after:2025', true],
+            'the last day of a range of years' => ['2026-12-31', 'between:2025,2026', true],
+            'a parameter that ends with a year is an instant' => ['2026-01-01T00:00', 'date_equals:1 Jan 2026', true],
+            // A month as the parameter.
+            'an instant of the month is before or equal to it' => ['2026-11-30T15:00', 'before_or_equal:2026-11', true],
+            'a day of the month is equal to it' => ['2026-11-30', 'date_equals:2026-11', true],
+            'the first instant of the month is after or equal to it' => ['2026-11-01T00:00', 'after_or_equal:2026-11', true],
+            'the end of the month before is not after or equal to it' => ['2026-10-31T23:59:59.999999', 'after_or_equal:2026-11', false],
+            'the first instant of the next month is not before or equal to it' => ['2026-12-01T00:00', 'before_or_equal:2026-11', false],
+            'a day of the last month of a range' => ['2026-12-15', 'between:2026-11,2026-12', true],
+            'a month after a space' => ['2026-11-30', 'date_equals: 2026-11', true],
+            'a parameter with a time before the month is an instant' => ['2026-11-01T10:00', 'date_equals:10:00 2026-11', true],
+            // A month as the value.
+            'this month is after or equal to today' => ['2026-11', 'after_or_equal:today', true],
+            'this month is equal to today' => ['2026-11', 'date_equals:today', true],
+            'this month is not after today' => ['2026-11', 'after:today', false],
+            'the month before is not after or equal to today' => ['2026-10', 'after_or_equal:today', false],
+            'the next month is after today' => ['2026-12', 'after:today', true],
+            'a month is before the first day of the next one' => ['2026-11', 'before:2026-12-01', true],
+            'a month is not before its last day' => ['2026-11', 'before:2026-11-30', false],
+            'a month is in a range of months' => ['2026-11', 'between:2026-10,2026-11', true],
+            'a month after another month' => ['2026-12', 'after:2026-11', true],
+            'a month as an object' => [Month::of(2026, 11), 'date_equals:2026-11-15', true],
+        ];
+    }
+
+    #[DataProvider('provideYearsAndMonths')]
+    public function testAYearAndAMonthAreComparedAsTheWholeYearAndTheWholeMonth(Month|string $value, string $rule, bool $passes): void
+    {
+        if (!$passes) {
+            $this->expectException(ValidationException::class);
+        }
+
+        $this->assertSame($value, $this->processor('America/Santiago')->process($value, ['validate' => [$rule]]));
+    }
+
+    public function testARuleOfItsOwnReadsTheFirstInstantOfAParameter(): void
+    {
+        $context = new DateContext(new DateTimeZone('America/Santiago'), new FixedClock('2026-11-28T23:30:00-03:00'));
+        // A rule of an application: the value must be the start of what the parameter says.
+        $rule = new class ($context) extends AbstractDateRule {
+            public function validate(mixed $value, array $parameters = []): void
+            {
+                if ($this->parseDate($value) != $this->parseComparison($parameters[0])) {
+                    throw new ValidationException('Must be the start.');
+                }
+            }
+        };
+
+        $rule->validate('2026-01-01T00:00', ['2026']);
+        $rule->validate('2026-11-01T00:00', ['2026-11']);
+        $rule->validate('2026-09-06T01:00', ['2026-09-06']);
+        $rule->validate('2026-11-28T00:00', ['today']);
+
+        $this->expectException(ValidationException::class);
+
+        $rule->validate('2026-12-31T00:00', ['2026']);
+    }
+
+    public function testTheErrorsOfTheYearsAndTheMonths(): void
+    {
+        $messages = [];
+        foreach ([
+            ['America/Santiago', '2026-03-02', 'date_equals:0000'],
+            ['America/Santiago', '2026-03-02', 'date_equals:2026-13'],
+            ['America/Santiago', '2026-13', 'date_equals:2026-11'],
+            ['America/Santiago', '2026-11', 'weekday'],
+            // Kiritimati skipped December 31, 1994: its December has no end.
+            ['Pacific/Kiritimati', '1994-12', 'date_equals:1994-12-15'],
+            ['Pacific/Kiritimati', '1994-12-15', 'date_equals:1994-12'],
+            ['America/Santiago', '2026-12-04T20:00', 'after:2026'],
+            ['America/Santiago', '2026-12-15', 'before:2026-11'],
+            ['America/Santiago', '2027-01-15', 'between:2026-11,2026-12'],
+        ] as [$zone, $value, $rule]) {
+            try {
+                $this->processor($zone)->process($value, ['validate' => [$rule]]);
+                $messages[] = 'valid';
+            } catch (ValidationException $e) {
+                $messages[] = $e->getMessage();
+            }
+        }
+
+        $this->assertSame([
+            'Invalid parameter: 0000',
+            'Invalid parameter: 2026-13',
+            'Invalid date format.',
+            'Invalid date format.',
+            'The date does not exist in the time zone Pacific/Kiritimati.',
+            'Invalid parameter: 1994-12',
+            'Must be after 2026.',
+            'Must be before 2026-11.',
+            'Date must be between 2026-11 and 2026-12.',
+        ], $messages);
+    }
+
+    public function testTheMessageWritesADayAsADayAndAnInstantWithItsTime(): void
+    {
+        $processor = $this->processor('America/Santiago');
+        $messages = [];
+        foreach (['after:today', 'after:now', 'before:yesterday', 'date_equals:2026-11-27', 'before_or_equal:2026-11-27T10:00'] as $rule) {
+            try {
+                $processor->process('2026-11-28T15:00', ['validate' => [$rule]]);
+                $messages[$rule] = 'valid';
+            } catch (ValidationException $e) {
+                $messages[$rule] = $e->getMessage();
+            }
+        }
+
+        $this->assertSame([
+            'after:today' => 'Must be after 2026-11-28.',
+            'after:now' => 'Must be after 2026-11-28 23:30:00.',
+            'before:yesterday' => 'Must be before 2026-11-27.',
+            'date_equals:2026-11-27' => 'Must be equal to 2026-11-27.',
+            'before_or_equal:2026-11-27T10:00' => 'Must be before or equal to 2026-11-27 10:00:00.',
+        ], $messages);
     }
 
     public function testAParameterCannotSayATimeZoneOfItsOwn(): void
@@ -331,21 +608,74 @@ final class DateZonesTest extends TestCase
         $this->assertSame($timestamp, $this->dateOf($processor, $text, 'datetime')->getTimestamp());
     }
 
-    public function testTheDateCasterGivesTheStartOfTheDayInTheZoneOfTheParser(): void
+    public function testTheDateCasterGivesTheDayThatTheDateShows(): void
     {
-        $this->assertSame(
-            '2026-11-28T00:00:00-03:00',
-            $this->dateOf($this->processor('America/Santiago'), '2026-11-28T15:45:00', 'date')->format('c')
-        );
-        $this->assertSame(
-            '2026-11-28T00:00:00+09:00',
-            $this->dateOf($this->processor('America/Santiago'), '2026-11-28T15:45:00+09:00', 'date')->format('c')
-        );
+        $processor = $this->processor('America/Santiago');
+        $days = [];
+        foreach (['2026-11-28T15:45:00', '2026-11-28T23:45:00+09:00', '2026-09-06', new DateTimeImmutable('2026-11-29T01:00:00+09:00'), Day::of(2026, 11, 28)] as $value) {
+            $day = $processor->process($value, ['cast' => 'date']);
+            $this->assertInstanceOf(Day::class, $day);
+            $days[] = $day->toString();
+        }
+
+        // A text without a zone in the zone of the parser, and a text or a date with
+        // a zone in their own: the day that they show there.
+        $this->assertSame(['2026-11-28', '2026-11-28', '2026-09-06', '2026-11-29', '2026-11-28'], $days);
+    }
+
+    public function testTheOtherCastersReadADayAtItsFirstInstantInTheZoneOfTheParser(): void
+    {
+        $processor = $this->processor('America/Santiago');
+
+        $this->assertSame('2026-11-28T00:00:00-03:00', $this->dateOf($processor, Day::of(2026, 11, 28), 'datetime')->format('c'));
+        $this->assertSame(1795834800, $processor->process(Day::of(2026, 11, 28), ['cast' => 'timestamp']));
         // The day that has no midnight starts at its first hour.
-        $this->assertSame(
-            '2026-09-06T01:00:00-03:00',
-            $this->dateOf($this->processor('America/Santiago'), '2026-09-06', 'date')->format('c')
-        );
+        $this->assertSame('2026-09-06T01:00:00-03:00', $this->dateOf($processor, Day::of(2026, 9, 6), 'datetime')->format('c'));
+    }
+
+    /**
+     * It is November 28, 2026 at 23:30 in Santiago.
+     *
+     * @return array<string, array{Day, string, bool}>
+     */
+    public static function provideDaysThatAreCompared(): array
+    {
+        return [
+            'today is after or equal to today' => [Day::of(2026, 11, 28), 'after_or_equal:today', true],
+            'yesterday is not after or equal to today' => [Day::of(2026, 11, 27), 'after_or_equal:today', false],
+            'today is not after today' => [Day::of(2026, 11, 28), 'after:today', false],
+            'today is equal to now' => [Day::of(2026, 11, 28), 'date_equals:now', true],
+            'today contains an instant of it' => [Day::of(2026, 11, 28), 'date_equals:2026-11-28T15:00', true],
+            'today is before tomorrow' => [Day::of(2026, 11, 28), 'before:tomorrow', true],
+            'today is before or equal to an instant of it' => [Day::of(2026, 11, 28), 'before_or_equal:2026-11-28T00:00', true],
+            'today is between two days' => [Day::of(2026, 11, 28), 'between:yesterday,today', true],
+            'a Saturday is the weekend' => [Day::of(2026, 11, 28), 'weekend', true],
+            'a Saturday is not a weekday' => [Day::of(2026, 11, 28), 'weekday', false],
+        ];
+    }
+
+    #[DataProvider('provideDaysThatAreCompared')]
+    public function testADayIsComparedAsTheWholeDayAsItsText(Day $value, string $rule, bool $passes): void
+    {
+        if (!$passes) {
+            $this->expectException(ValidationException::class);
+        }
+
+        $this->assertSame($value, $this->processor('America/Santiago')->process($value, ['validate' => [$rule]]));
+    }
+
+    public function testTheDayThatTheCasterGivesIsValidatedAsTheWholeDay(): void
+    {
+        $processor = $this->processor('America/Santiago');
+        $rules = ['cast' => 'date', 'validate' => ['after_or_equal:today']];
+
+        $day = $processor->process('2026-11-28', $rules);
+        $this->assertInstanceOf(Day::class, $day);
+        $this->assertSame('2026-11-28', $day->toString());
+
+        $this->expectException(ValidationException::class);
+
+        $processor->process('2026-11-27', $rules);
     }
 
     /**

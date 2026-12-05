@@ -24,13 +24,15 @@ final class DateEqualsRule extends AbstractDateRule implements RawParameterInter
             throw new ValidationException('Comparison date must be specified.');
         }
 
-        $comparison = $this->parseComparison($parameters[0]);
-        $date = $this->parseDate($value);
+        $comparison = $this->parseComparisonRange($parameters[0]);
+        [$first, $last] = $this->parseDateRange($value);
 
-        if ($date != $comparison) {
+        // They have an instant in common: the same instant, the same day, or an
+        // instant of the day.
+        if ($first > $comparison['end'] || $last < $comparison['start']) {
             throw new ValidationException([
                 'Must be equal to {date}.',
-                'date' => $comparison->format('Y-m-d H:i:s'),
+                'date' => $comparison['text'],
             ]);
         }
     }

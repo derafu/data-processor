@@ -24,13 +24,14 @@ final class BeforeOrEqualRule extends AbstractDateRule implements RawParameterIn
             throw new ValidationException('Comparison date must be specified.');
         }
 
-        $comparison = $this->parseComparison($parameters[0]);
-        $date = $this->parseDate($value);
+        $comparison = $this->parseComparisonRange($parameters[0]);
+        [$first] = $this->parseDateRange($value);
 
-        if ($date > $comparison) {
+        // It does not start after the parameter ends.
+        if ($first > $comparison['end']) {
             throw new ValidationException([
                 'Must be before or equal to {date}.',
-                'date' => $comparison->format('Y-m-d H:i:s'),
+                'date' => $comparison['text'],
             ]);
         }
     }

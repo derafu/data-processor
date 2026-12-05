@@ -51,6 +51,7 @@ use Derafu\DataProcessor\RuleRegistry;
 use Derafu\DataProcessor\RuleResolver;
 use Derafu\DataProcessor\RuleSet;
 use Derafu\DataProcessor\Support\DateInputNotation;
+use Derafu\Date\ValueObject\Day;
 use Derafu\Value\ValueInspector;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -114,6 +115,9 @@ final class ProcessorTest extends TestCase
         if ($expected instanceof DateTimeImmutable) {
             $this->assertInstanceOf(DateTimeImmutable::class, $result);
             $this->assertTrue($expected == $result);
+        } elseif ($expected instanceof Day) {
+            $this->assertInstanceOf(Day::class, $result);
+            $this->assertTrue($expected->equals($result));
         } else {
             $this->assertSame($expected, $result);
         }
@@ -153,7 +157,7 @@ final class ProcessorTest extends TestCase
             'to_date' => [
                 '2024-02-15',
                 'date',
-                new DateTimeImmutable('2024-02-15'),
+                Day::of(2024, 2, 15),
             ],
             'to_datetime' => [
                 '2024-02-15 14:30:00',

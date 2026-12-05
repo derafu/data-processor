@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Derafu\DataProcessor\Rule\Caster;
 
-use DateTimeImmutable;
 use DateTimeInterface;
 use Derafu\DataProcessor\Contract\CasterRuleInterface;
 use Derafu\DataProcessor\Contract\ContextAwareInterface;
@@ -23,6 +22,7 @@ use Derafu\Date\Contract\NotationParserInterface;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
 use Derafu\Date\Service\DateContext;
+use Derafu\Date\ValueObject\Day;
 
 final class DateRule implements CasterRuleInterface, ContextAwareInterface
 {
@@ -62,13 +62,21 @@ final class DateRule implements CasterRuleInterface, ContextAwareInterface
         return new self($dates, $this->notation);
     }
 
-    public function cast(mixed $value, array $parameters = []): DateTimeImmutable
+    /**
+     * Gives the day of the calendar of a date: the one that a text says, read
+     * in the zone of the context when it does not say its own, the one that a
+     * date shows in its own zone, or the day itself.
+     */
+    public function cast(mixed $value, array $parameters = []): Day
     {
         if ($value === null) {
             throw new CastingException('Invalid date format: null is not valid.');
         }
         if (is_numeric($value)) {
             throw new CastingException('Invalid date format: numeric is not valid.');
+        }
+        if ($value instanceof Day) {
+            return $value;
         }
         if (!is_string($value) && !$value instanceof DateTimeInterface) {
             throw new CastingException([
@@ -78,11 +86,7 @@ final class DateRule implements CasterRuleInterface, ContextAwareInterface
         }
 
         try {
-            $date = is_string($value)
-                ? $this->notation->parse($value, $this->context)
-                : DateTimeImmutable::createFromInterface($value);
-
-            return $date->setTime(0, 0);
+            return Day::fromDate(is_string($value) ? $this->notation->parse($value, $this->context) : $value);
         } catch (SkippedDateException $e) {
             throw new CastingException([
                 'Invalid date format: {reason}',

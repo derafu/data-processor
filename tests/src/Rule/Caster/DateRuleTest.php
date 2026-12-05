@@ -17,6 +17,7 @@ use DateTimeImmutable;
 use Derafu\DataProcessor\Exception\CastingException;
 use Derafu\DataProcessor\Rule\Caster\DateRule;
 use Derafu\DataProcessor\Support\DateInputNotation;
+use Derafu\Date\ValueObject\Day;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -37,9 +38,8 @@ final class DateRuleTest extends TestCase
     public function testDateCast(mixed $input, string $expectedDate): void
     {
         $result = $this->rule->cast($input);
-        $this->assertInstanceOf(DateTimeImmutable::class, $result);
-        $this->assertSame('00:00:00.000000', $result->format('H:i:s.u'));
-        $this->assertSame($expectedDate, $result->format('Y-m-d'));
+        $this->assertInstanceOf(Day::class, $result);
+        $this->assertSame($expectedDate, $result->toString());
     }
 
     #[DataProvider('invalidDateCastDataProvider')]
@@ -96,6 +96,7 @@ final class DateRuleTest extends TestCase
             'datetime' => [new DateTime('2024-01-15 15:30:00'), '2024-01-15'],
             'datetime_immutable' => [new DateTimeImmutable('2024-01-15 15:30:00'), '2024-01-15'],
             'iso8601_with_offset' => ['2024-01-15T23:30:00-03:00', '2024-01-15'],
+            'day' => [Day::of(2024, 1, 15), '2024-01-15'],
         ];
     }
 

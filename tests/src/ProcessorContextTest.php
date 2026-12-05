@@ -44,6 +44,7 @@ use Derafu\DataProcessor\Support\DateInputNotation;
 use Derafu\DataProcessor\ValueObject\ProcessorContext;
 use Derafu\Date\Service\DateContext;
 use Derafu\Date\Service\FixedClock;
+use Derafu\Date\ValueObject\Day;
 use Derafu\TestsDataProcessor\Rule\Validator\DateZonesTest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -155,19 +156,17 @@ final class ProcessorContextTest extends TestCase
         $this->assertSame($timestamp, $this->dateOf($processor, $text, 'datetime')->getTimestamp());
     }
 
-    public function testTheDateOfADayIsItsStartInTheZoneOfTheContext(): void
+    public function testTheDateOfATextIsTheDayThatItSaysInAnyZoneOfTheContext(): void
     {
         $application = $this->application();
 
-        foreach ([
-            'America/Santiago' => '2026-11-28T00:00:00-03:00',
-            'UTC' => '2026-11-28T00:00:00+00:00',
-            'Asia/Tokyo' => '2026-11-28T00:00:00+09:00',
-        ] as $zone => $start) {
-            $this->assertSame(
-                $start,
-                $this->dateOf($application->withContext($this->user($zone)), '2026-11-28', 'date')->format('c')
-            );
+        foreach (['America/Santiago', 'UTC', 'Asia/Tokyo'] as $zone) {
+            $user = $application->withContext($this->user($zone));
+
+            $this->assertSame('2026-11-28', $this->dayOf($user, '2026-11-28'), $zone);
+            $this->assertSame('2026-11-28', $this->dayOf($user, '2026-11-28T23:30'), $zone);
+            // A text that says its zone gives the day that it shows there.
+            $this->assertSame('2026-11-28', $this->dayOf($user, '2026-11-28T23:30:00-03:00'), $zone);
         }
     }
 
@@ -200,7 +199,8 @@ final class ProcessorContextTest extends TestCase
                 $processor = $this->application()->withContext($this->user('America/Santiago'));
 
                 $this->assertSame('2026-11-28', $processor->process('2026-11-28', ['validate' => ['date_equals:today']]));
-                $this->assertSame('2026-11-28T00:00:00-03:00', $this->dateOf($processor, '2026-11-28', 'date')->format('c'));
+                $this->assertSame('2026-11-28T00:00:00-03:00', $this->dateOf($processor, '2026-11-28', 'datetime')->format('c'));
+                $this->assertSame('2026-11-28', $this->dayOf($processor, '2026-11-28'));
             }
         } finally {
             date_default_timezone_set($previous);
@@ -216,7 +216,7 @@ final class ProcessorContextTest extends TestCase
         $this->assertNotSame($application, $user);
         $this->assertSame(
             '2026-11-28T00:00:00-10:00',
-            $this->dateOf($application, '2026-11-28', 'date')->format('c')
+            $this->dateOf($application, '2026-11-28', 'datetime')->format('c')
         );
         $this->assertSame('2026-11-28', $application->process('2026-11-28', ['validate' => ['date_equals:today']]));
     }
@@ -225,7 +225,7 @@ final class ProcessorContextTest extends TestCase
     {
         $processor = $this->application()->withContext(new ProcessorContext());
 
-        $this->assertSame('2026-11-28T00:00:00-10:00', $this->dateOf($processor, '2026-11-28', 'date')->format('c'));
+        $this->assertSame('2026-11-28T00:00:00-10:00', $this->dateOf($processor, '2026-11-28', 'datetime')->format('c'));
         $this->assertSame('2026-11-28', $processor->process('2026-11-28', ['validate' => ['date_equals:today']]));
     }
 
@@ -264,6 +264,19 @@ final class ProcessorContextTest extends TestCase
 
         $this->assertNotSame($rule, $other);
         $this->assertInstanceOf($rule::class, $other);
+    }
+
+    /**
+     * Processes a text with the caster of days, and gives the day as text.
+     */
+    private function dayOf(ProcessorInterface $processor, string $text): string
+    {
+        $day = $processor->process($text, ['cast' => 'date']);
+        if (!$day instanceof Day) {
+            self::fail('The caster must give a day.');
+        }
+
+        return $day->toString();
     }
 
     /**

@@ -23,6 +23,7 @@ use Derafu\Date\Contract\NotationParserInterface;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
 use Derafu\Date\Service\DateContext;
+use Derafu\Date\ValueObject\Day;
 
 final class DateTimeRule implements CasterRuleInterface, ContextAwareInterface
 {
@@ -69,6 +70,10 @@ final class DateTimeRule implements CasterRuleInterface, ContextAwareInterface
         }
         if (is_numeric($value)) {
             throw new CastingException('Invalid datetime format: numeric is not valid.');
+        }
+        // A day is read as its text: at its first instant, in the zone of the context.
+        if ($value instanceof Day) {
+            $value = $value->toString();
         }
         if (!is_string($value) && !$value instanceof DateTimeInterface) {
             throw new CastingException([

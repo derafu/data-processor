@@ -23,21 +23,24 @@ final class BetweenRule extends AbstractDateRule
             throw new ValidationException('From and to dates must be specified.');
         }
 
-        $from = $this->parseComparison($parameters[0]);
-        $to = $this->parseComparison($parameters[1]);
+        $start = $this->parseComparisonRange($parameters[0]);
+        $end = $this->parseComparisonRange($parameters[1]);
+        $from = $start['start'];
+        $to = $end['end'];
 
         if ($from > $to) {
             throw new ValidationException('From date must not be after to date.');
         }
 
-        $date = $this->parseDate($value);
+        [$first, $last] = $this->parseDateRange($value);
 
-        // The range is inclusive.
-        if ($date < $from || $date > $to) {
+        // The range is inclusive: from the start of the first parameter to the
+        // end of the second one, and a day is in it if one of its instants is.
+        if ($last < $from || $first > $to) {
             throw new ValidationException([
                 'Date must be between {from} and {to}.',
-                'from' => $from->format('Y-m-d'),
-                'to' => $to->format('Y-m-d'),
+                'from' => $start['text'],
+                'to' => $end['text'],
             ]);
         }
     }
