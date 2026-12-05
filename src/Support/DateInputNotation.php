@@ -14,9 +14,9 @@ namespace Derafu\DataProcessor\Support;
 
 use Derafu\Date\Service\Notation\ChainNotation;
 use Derafu\Date\Service\Notation\FormatNotation;
-use Derafu\Date\Service\Notation\HtmlDateTimeLocalNotation;
 use Derafu\Date\Service\Notation\Iso8601Notation;
 use Derafu\Date\Service\Notation\SqlNotation;
+use Derafu\Date\ValueObject\Instant;
 
 /**
  * The texts that the rules that read dates accept as a date.
@@ -29,13 +29,20 @@ final class DateInputNotation
      * `datetime-local` (`2025-03-09 10:30`, with the seconds optional) and the
      * offset without the colon that `DATE_ISO8601` of PHP writes
      * (`2025-03-09T10:30:00+0300`).
+     *
+     * A text without a zone is read in the zone of the context. The value of a
+     * field `datetime-local` is read by ISO 8601 (with the `T`), by the form of
+     * the databases (with a space and the seconds) and by `Y-m-d H:i` (with a
+     * space and without the seconds).
+     *
+     * @return ChainNotation<Instant>
      */
     public static function create(): ChainNotation
     {
         return new ChainNotation(
             new Iso8601Notation(),
             new SqlNotation(),
-            new HtmlDateTimeLocalNotation(),
+            new FormatNotation('Y-m-d H:i'),
             new FormatNotation('Y-m-d\TH:i:sO'),
             new FormatNotation('Y-m-d\TH:iO'),
         );

@@ -21,6 +21,7 @@ use Derafu\DataProcessor\Rule\Validator;
 use Derafu\DataProcessor\Support\DateInputNotation;
 use Derafu\Date\Service\DateContext;
 use Derafu\Date\Service\Notation\ChainNotation;
+use Derafu\Date\ValueObject\Instant;
 
 /**
  * Registers all rules into the registry.
@@ -34,6 +35,8 @@ final class DefaultRuleRegistrar implements RuleRegistrarInterface
 
     /**
      * Reads the text of the dates that the rules accept.
+     *
+     * @var ChainNotation<Instant>
      */
     private readonly ChainNotation $notation;
 

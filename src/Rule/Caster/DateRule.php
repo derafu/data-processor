@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Derafu\DataProcessor\Rule\Caster;
 
+use DateTimeImmutable;
 use DateTimeInterface;
 use Derafu\DataProcessor\Contract\CasterRuleInterface;
 use Derafu\DataProcessor\Contract\ContextAwareInterface;
@@ -33,13 +34,15 @@ final class DateRule implements CasterRuleInterface, ContextAwareInterface
 
     /**
      * Reads the dates.
+     *
+     * @var NotationParserInterface<DateTimeImmutable>
      */
     private readonly NotationParserInterface $notation;
 
     /**
      * @param DateContext|null $context Time zone to read the dates in. The
      * default zone of PHP if it is not given.
-     * @param NotationParserInterface|null $notation Reads the text of a date. ISO
+     * @param NotationParserInterface<DateTimeImmutable>|null $notation Reads the text of a date. ISO
      * 8601, the form that the databases give and the offset without the colon
      * if it is not given.
      */

@@ -14,7 +14,7 @@ namespace Derafu\DataProcessor\Rule\Validator\Date;
 
 use Derafu\DataProcessor\Contract\ValidatorRuleInterface;
 use Derafu\DataProcessor\Exception\ValidationException;
-use Derafu\Date\Exception\InvalidMonthException;
+use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\ValueObject\Month;
 
 /**
@@ -35,7 +35,7 @@ final class MonthRule implements ValidatorRuleInterface
 
         try {
             Month::fromString($value);
-        } catch (InvalidMonthException) {
+        } catch (InvalidDateException) {
             throw new ValidationException('Invalid month format.');
         }
     }

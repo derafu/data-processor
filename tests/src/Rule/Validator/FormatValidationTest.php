@@ -197,7 +197,7 @@ final class FormatValidationTest extends TestCase
             'week_lowercase' => ['2024-w22', 'week', 'Invalid week format.'],
             'date_valid' => ['2024-05-01', 'date', null],
             'date_leap_day' => ['2024-02-29', 'date', null],
-            'date_year_of_five_digits' => ['12026-01-01', 'date', null],
+            'date_year_of_five_digits' => ['12026-01-01', 'date', 'Invalid date format.'],
             'date_that_does_not_exist' => ['2023-02-29', 'date', 'Invalid date format.'],
             'date_month_13' => ['2024-13-01', 'date', 'Invalid date format.'],
             'date_year_zero' => ['0000-01-01', 'date', 'Invalid date format.'],

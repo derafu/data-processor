@@ -23,12 +23,12 @@ use Derafu\Date\Contract\NotationParserInterface;
 use Derafu\Date\Exception\DateException;
 use Derafu\Date\Exception\InvalidDateException;
 use Derafu\Date\Exception\SkippedDateException;
-use Derafu\Date\Service\DateCalculator;
 use Derafu\Date\Service\DateContext;
 use Derafu\Date\Service\DateParser;
 use Derafu\Date\ValueObject\Day;
+use Derafu\Date\ValueObject\Instant;
 use Derafu\Date\ValueObject\Month;
-use Derafu\Date\ValueObject\Period;
+use Derafu\Date\ValueObject\Year;
 
 /**
  * Base of the validators of dates.
@@ -63,19 +63,16 @@ abstract class AbstractDateRule implements ValidatorRuleInterface, ContextAwareI
 
     /**
      * Reads the text of a date.
+     *
+     * @var NotationParserInterface<DateTimeImmutable>
      */
     private readonly NotationParserInterface $notation;
-
-    /**
-     * Gives the first and the last instant of a day, in the zone of the context.
-     */
-    private readonly DateCalculator $calculator;
 
     /**
      * @param DateContext|null $context Time zone and clock to read the dates
      * with. The default zone of PHP and the clock of the system if it is not
      * given.
-     * @param NotationParserInterface|null $notation Reads the text of a date. ISO
+     * @param NotationParserInterface<DateTimeImmutable>|null $notation Reads the text of a date. ISO
      * 8601, the form that the databases give and the offset without the colon
      * if it is not given.
      */
@@ -84,7 +81,6 @@ abstract class AbstractDateRule implements ValidatorRuleInterface, ContextAwareI
         $this->context = $context ?? new DateContext();
         $this->parser = new DateParser($this->context);
         $this->notation = $notation ?? DateInputNotation::create();
-        $this->calculator = new DateCalculator($this->context);
     }
 
     /**
@@ -100,7 +96,6 @@ abstract class AbstractDateRule implements ValidatorRuleInterface, ContextAwareI
         return clone($this, [
             'context' => $dates,
             'parser' => new DateParser($dates),
-            'calculator' => new DateCalculator($dates),
         ]);
     }
 
@@ -178,7 +173,7 @@ abstract class AbstractDateRule implements ValidatorRuleInterface, ContextAwareI
             try {
                 $month = $value instanceof Month ? $value : Month::fromString($value);
 
-                return [$this->calculator->startOfMonth($month), $this->calculator->endOfMonth($month)];
+                return [$month->startIn($this->context->getZone()), $month->endIn($this->context->getZone())];
             } catch (SkippedDateException $e) {
                 throw new ValidationException([
                     'The date does not exist in the time zone {zone}.',
@@ -192,7 +187,7 @@ abstract class AbstractDateRule implements ValidatorRuleInterface, ContextAwareI
         $date = $this->parseDate($value);
 
         return $value instanceof Day || (is_string($value) && $this->isDay($value))
-            ? [$date, $this->calculator->endOfDay($date)]
+            ? [$date, Instant::fromDate($date)->inZone($this->context->getZone())->toDay()->endIn($this->context->getZone())]
             : [$date, $date];
     }
 
@@ -221,21 +216,21 @@ abstract class AbstractDateRule implements ValidatorRuleInterface, ContextAwareI
 
         try {
             if ($this->isYear($text)) {
-                $year = Period::year((int) $text);
+                $year = Year::fromString($text);
 
-                return $this->range($this->calculator->startOfPeriod($year), $this->calculator->endOfPeriod($year), $text);
+                return $this->range($year->startIn($this->context->getZone()), $year->endIn($this->context->getZone()), $text);
             }
 
             if ($this->isMonth($text)) {
                 $month = Month::fromString($text);
 
-                return $this->range($this->calculator->startOfMonth($month), $this->calculator->endOfMonth($month), $text);
+                return $this->range($month->startIn($this->context->getZone()), $month->endIn($this->context->getZone()), $text);
             }
 
             if ($this->isDay($text) || in_array(strtolower($text), self::DAYS, true)) {
                 $day = $this->isDay($text) ? Day::fromString($text) : Day::fromDate($this->parser->parse($text));
 
-                return $this->range($this->calculator->startOfDay($day), $this->calculator->endOfDay($day), $day->toString());
+                return $this->range($day->startIn($this->context->getZone()), $day->endIn($this->context->getZone()), $day->toString());
             }
 
             $date = $this->parser->parse($parameter);
